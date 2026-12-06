@@ -2,10 +2,8 @@ package id.sch.osis.paperless.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,15 +18,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,7 +64,6 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter,
     ) {
-        // Toggle Light / Dark mode pojok kanan atas
         IconButton(
             onClick = controller::toggleDarkMode,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp),
@@ -88,13 +83,13 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
                 .padding(horizontal = 22.dp, vertical = 44.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Image(
                 painter = painterResource(Res.drawable.logo15),
                 contentDescription = "Logo My SeeHear OSIS 15",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(84.dp)
+                    .size(86.dp)
                     .clip(RoundedCornerShape(24.dp)),
             )
             Spacer(Modifier.height(16.dp))
@@ -105,57 +100,30 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "Rapat Paperless & Mode Fokus OSIS · MPK",
+                "Ruang Rapat Real-Time & Paperless OSIS 15",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(26.dp))
 
             OsisCard(modifier = Modifier.fillMaxWidth(), padding = 20.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    FilterChip(
-                        selected = ui.demoMode,
-                        onClick = { controller.setDemoMode(true) },
-                        label = { Text("Mode Lokal") },
-                        modifier = Modifier.weight(1f),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
-                    FilterChip(
-                        selected = !ui.demoMode,
-                        onClick = { controller.setDemoMode(false) },
-                        label = { Text("Server Rapat") },
-                        modifier = Modifier.weight(1f),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
-                }
+                OutlinedTextField(
+                    value = ui.serverUrl,
+                    onValueChange = controller::setServerUrl,
+                    label = { Text("Server Ruang Rapat (WebSocket)") },
+                    placeholder = { Text("wss://my-seehear-server.onrender.com/ws") },
+                    leadingIcon = { Icon(Icons.Rounded.Dns, null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                )
                 Spacer(Modifier.height(12.dp))
-
-                if (!ui.demoMode) {
-                    OutlinedTextField(
-                        value = ui.serverUrl,
-                        onValueChange = controller::setServerUrl,
-                        label = { Text("Alamat WebSocket Server") },
-                        placeholder = { Text("ws://192.168.1.10:8080/ws") },
-                        leadingIcon = { Icon(Icons.Rounded.Wifi, null) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                    )
-                    Spacer(Modifier.height(12.dp))
-                }
-
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it.trim() },
                     label = { Text("Username") },
-                    placeholder = { Text("ketum") },
+                    placeholder = { Text("Masukkan username Anda") },
                     leadingIcon = { Icon(Icons.Rounded.Person, null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -183,7 +151,7 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
                 Spacer(Modifier.height(20.dp))
                 Button(
                     onClick = { controller.login(username, pin) },
-                    enabled = !ui.isLoggingIn && username.isNotBlank() && pin.length >= 4,
+                    enabled = !ui.isLoggingIn && ui.serverUrl.isNotBlank() && username.isNotBlank() && pin.length >= 4,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
@@ -191,16 +159,16 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
                     if (ui.isLoggingIn) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Masuk…")
+                        Text("Menghubungkan…")
                     } else {
                         Text("Masuk Ruang Rapat", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
-                "Akun Admin awal: username ketum • PIN 1234\nTambahkan anggota & pimpinan rapat lainnya di menu Profil.",
+                "Akun Pimpinan awal: username ketum • PIN 1234\nPastikan server My SeeHear sudah aktif sebelum masuk.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

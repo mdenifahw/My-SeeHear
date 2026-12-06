@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "My SeeHear"
 include(":shared")
 include(":androidApp")
+include(":server")

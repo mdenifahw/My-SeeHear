@@ -27,12 +27,12 @@ import org.jetbrains.compose.resources.Font
  * dengan aksen Royal Blue + Sky Gradient (referensi UI/UX modern).
  */
 object OsisColors {
-    val Primary = Color(0xFF5B8BFF)
-    val PrimaryDark = Color(0xFF3461FD)    // Royal Blue utama (tombol pill & aksen aktif)
-    val PrimarySoft = Color(0xFFEBF1FF)    // Container lembut
-    val HeroStart = Color(0xFF3461FD)
-    val HeroMid = Color(0xFF4F80FF)
-    val HeroEnd = Color(0xFF48B5FF)
+    val Primary = Color(0xFF1D4ED8)        // Biru terang selaras Logo15
+    val PrimaryDark = Color(0xFF002685)    // Biru utama persis warna Logo15.png
+    val PrimarySoft = Color(0xFFE8EEFF)    // Container lembut
+    val HeroStart = Color(0xFF002685)      // Gradien kartu utama (biru Logo15 -> biru cerah)
+    val HeroMid = Color(0xFF1646C4)
+    val HeroEnd = Color(0xFF2F7CF6)
 
     val Background = Color(0xFFF6F8FD)     // Ice White minimalis
     val Surface = Color(0xFFFFFFFF)

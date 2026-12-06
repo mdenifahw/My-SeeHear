@@ -35,36 +35,41 @@ object OrgCatalog {
     val participantCategories = listOf(OrgCategory.SEKBID, OrgCategory.OSIS_FRAKSI, OrgCategory.EKSKUL, OrgCategory.MPK)
 }
 
-/** Matriks hak akses tiga posisi Pimpinan Rapat. */
+/**
+ * Matriks hak akses My SeeHear:
+ * - Pimpinan Rapat (Ketua Umum): Hak akses penuh — membuat & mengakhiri ruang rapat,
+ *   serta menambah, mengedit, menghapus anggota & mengatur statusnya.
+ * - Wakil Rapat (Ketua 1 & Sekretaris): Membantu mengelola ruang rapat (unggah PDF/Word,
+ *   mulai/jeda rapat, navigasi halaman, persetujuan izin, tandai revisi & ekspor notulensi).
+ * - Peserta Rapat: Membaca laporan (read-only) & memblok kalimat untuk berkomentar/bertanya (ala Google Docs).
+ */
 object Permissions {
     private fun UserProfile.pos() = leaderPosition
 
-    fun canStartOrPause(u: UserProfile) = u.isLeader
+    fun canCreateRoom(u: UserProfile) = u.pos() == LeaderPosition.KETUA_UMUM
     fun canEnd(u: UserProfile) = u.pos() == LeaderPosition.KETUA_UMUM
-    fun canNavigate(u: UserProfile) = u.pos() == LeaderPosition.KETUA_UMUM || u.pos() == LeaderPosition.KETUA_1
-    fun canUpload(u: UserProfile) = u.pos() == LeaderPosition.KETUA_UMUM || u.pos() == LeaderPosition.SEKRETARIS
-    fun canManageAccounts(u: UserProfile) = u.pos() == LeaderPosition.KETUA_UMUM || u.pos() == LeaderPosition.SEKRETARIS
-    fun canDecideUnlock(u: UserProfile) = u.isLeader
+    fun canManageAccounts(u: UserProfile) = u.pos() == LeaderPosition.KETUA_UMUM
     fun canVeto(u: UserProfile) = u.pos() == LeaderPosition.KETUA_UMUM
-    fun canMarkRevision(u: UserProfile) = u.pos() == LeaderPosition.SEKRETARIS || u.pos() == LeaderPosition.KETUA_UMUM
-    fun canExport(u: UserProfile) = u.pos() == LeaderPosition.SEKRETARIS || u.pos() == LeaderPosition.KETUA_UMUM
+
+    // Wakil Rapat (Ketua 1 & Sekretaris) bersama Pimpinan Rapat mengelola jalannya ruang rapat
+    fun canStartOrPause(u: UserProfile) = u.isLeader
+    fun canNavigate(u: UserProfile) = u.isLeader
+    fun canUpload(u: UserProfile) = u.isLeader
+    fun canDecideUnlock(u: UserProfile) = u.isLeader
+    fun canMarkRevision(u: UserProfile) = u.isLeader
+    fun canExport(u: UserProfile) = u.isLeader
 
     fun describe(u: UserProfile): List<String> = buildList {
         if (!u.isLeader) {
-            add("Membaca dokumen & memblok kalimat")
-            add("Mengirim tanggapan di Ruang Diskusi")
-            add("Mengajukan izin membuka aplikasi lain")
+            add("Membaca laporan PDF/Word secara real-time (mode baca)")
+            add("Memblok kalimat & memberikan komentar/pertanyaan (ala Google Docs)")
+            add("Mengajukan izin sementara membuka aplikasi lain")
             return@buildList
         }
-        add("Memulai & menjeda rapat (mengaktifkan Mode Fokus)")
-        if (canEnd(u)) add("Mengakhiri rapat")
-        if (canNavigate(u)) add("Memimpin navigasi halaman dokumen")
-        add("Memblok kalimat (sorotan pimpinan)")
-        add("Menyetujui / menolak izin peserta")
-        if (canVeto(u)) add("Hak veto izin (mencabut / membatalkan penolakan)")
-        if (canUpload(u)) add("Mengunggah laporan PDF / Word")
-        if (canManageAccounts(u)) add("Mengelola akun peserta & impor CSV")
-        if (canMarkRevision(u)) add("Menandai poin revisi / notulensi")
-        if (canExport(u)) add("Mengekspor notulensi ke PDF")
+        if (canCreateRoom(u)) add("Membuat & mengakhiri ruang rapat (Pimpinan Rapat)")
+        if (canManageAccounts(u)) add("Hak penuh: tambah, edit, hapus anggota & atur status akses")
+        if (canVeto(u)) add("Hak veto izin peserta")
+        add("Mengelola ruang rapat: unggah PDF/Word, mulai/jeda & navigasi halaman")
+        add("Menyetujui/menolak izin peserta & menandai poin revisi notulensi")
     }
 }

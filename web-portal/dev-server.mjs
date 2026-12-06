@@ -3,9 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import qrUniversalHandler from "./api/qr-universal.js";
-import qrTokenHandler from "./api/qr-token.js";
 import downloadHandler from "./api/download.js";
-import verifyDesktopHandler from "./api/verify-desktop.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "public");
@@ -23,17 +21,12 @@ const MIME = {
 };
 
 function enhanceRes(res) {
-  res.status = (code) => {
-    res.statusCode = code;
-    return res;
-  };
+  res.status = (code) => { res.statusCode = code; return res; };
   res.json = (obj) => {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.end(JSON.stringify(obj));
   };
-  res.send = (body) => {
-    res.end(body);
-  };
+  res.send = (body) => { res.end(body); };
   return res;
 }
 
@@ -42,16 +35,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   req.query = Object.fromEntries(url.searchParams.entries());
 
-  if (url.pathname.startsWith("/api/")) {
-    const chunks = [];
-    for await (const c of req) chunks.push(c);
-    req.body = Buffer.concat(chunks).toString("utf8");
-    if (url.pathname === "/api/qr-universal") return qrUniversalHandler(req, res);
-    if (url.pathname === "/api/qr-token") return qrTokenHandler(req, res);
-    if (url.pathname === "/api/download") return downloadHandler(req, res);
-    if (url.pathname === "/api/verify-desktop") return verifyDesktopHandler(req, res);
-    return res.status(404).json({ error: "API tidak ditemukan" });
-  }
+  if (url.pathname === "/api/qr-universal") return qrUniversalHandler(req, res);
+  if (url.pathname === "/api/download") return downloadHandler(req, res);
 
   const rel = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\/+/, "");
   const filePath = path.join(publicDir, rel);

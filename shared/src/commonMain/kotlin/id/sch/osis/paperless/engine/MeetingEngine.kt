@@ -69,6 +69,9 @@ class MeetingEngine(
 
     fun profile(id: String): UserProfile? = accounts[id]?.profile
 
+    /** Ekspor seluruh akun (termasuk PIN) untuk penyimpanan persisten di server. */
+    fun exportAccounts(): List<UserAccount> = accounts.values.toList()
+
     // ───────────────────────────── helpers ─────────────────────────────
 
     private inline fun mutate(block: (RoomState) -> RoomState) {
@@ -169,12 +172,12 @@ class MeetingEngine(
             }
 
             is ClientCommand.PrepareNewSession -> {
-                if (!actor.isLeader) return "Hanya pimpinan rapat."
+                if (!Permissions.canCreateRoom(actor)) return "Hanya Pimpinan Rapat (Ketua Umum) yang dapat membuat ruang rapat baru."
                 if (session.status == SessionStatus.LIVE || session.status == SessionStatus.BREAK) return "Akhiri rapat yang sedang berjalan terlebih dahulu."
                 mutate { st ->
                     st.copy(
                         session = MeetingSession(
-                            id = Ids.newId("s"), code = Ids.sessionCode(), title = cmd.title.ifBlank { st.session.title },
+                            id = Ids.newId("s"), code = Ids.sessionCode(), title = cmd.title.ifBlank { "Rapat OSIS & MPK" },
                             documentId = st.document?.id,
                         ),
                         messages = emptyList(),
@@ -182,6 +185,7 @@ class MeetingEngine(
                         presence = st.presence.filter { it.status != PresenceStatus.OFFLINE },
                     )
                 }
+                notify(NoticeLevel.INFO, "Ruang rapat baru dibuat: ${cmd.title.ifBlank { "Rapat OSIS & MPK" }}")
                 null
             }
 
@@ -437,9 +441,11 @@ class MeetingEngine(
             }
 
             is ClientCommand.DeleteAccount -> {
-                if (!Permissions.canManageAccounts(actor)) return "Hanya Ketua Umum / Sekretaris."
+                if (!Permissions.canManageAccounts(actor)) return "Hanya Pimpinan Rapat (Ketua Umum) yang dapat menghapus anggota."
                 val target = accounts[cmd.userId]?.profile ?: return "Akun tidak ditemukan."
-                if (target.isLeader) return "Akun pimpinan tidak dapat dihapus dari aplikasi."
+                if (target.leaderPosition == id.sch.osis.paperless.domain.LeaderPosition.KETUA_UMUM) {
+                    return "Akun Pimpinan Rapat utama (Ketua Umum) tidak dapat dihapus."
+                }
                 accounts.remove(target.id)
                 mutate { st ->
                     audit(st.copy(presence = st.presence.filterNot { it.userId == target.id }), AuditType.ACCOUNT_CHANGED, actor, "Akun ${target.name} dihapus")

@@ -3,7 +3,6 @@ package id.sch.osis.paperless.app
 import id.sch.osis.paperless.core.currentDeviceType
 import id.sch.osis.paperless.core.nowMillis
 import id.sch.osis.paperless.data.ConnectionState
-import id.sch.osis.paperless.data.LocalMeetingRepository
 import id.sch.osis.paperless.data.MeetingRepository
 import id.sch.osis.paperless.data.RemoteMeetingRepository
 import id.sch.osis.paperless.domain.AccountInput
@@ -58,8 +57,8 @@ data class AppUiState(
     val activeTab: AppTab = AppTab.ROOM,
     val isLoggingIn: Boolean = false,
     val loginError: String? = null,
-    val serverUrl: String = "ws://192.168.1.10:8080/ws",
-    val demoMode: Boolean = true,
+    val serverUrl: String = "wss://my-seehear-server.onrender.com/ws",
+    val demoMode: Boolean = false,
     /** Nomor halaman lokal yang sedang dilihat pengguna. */
     val viewingPage: Int = 1,
     /** Mode Ikuti Layar Pimpinan (default aktif). */
@@ -111,6 +110,7 @@ class AppController(
     private val sessionJobs = mutableListOf<Job>()
     private var lastLockedDecision: Boolean? = null
     private var lastNotifId: String? = null
+    private var lastSessionStatus: SessionStatus? = null
 
     init {
         // Jam lokal 1 detik untuk timer hitung mundur & evaluasi kunci perangkat.
@@ -170,11 +170,12 @@ class AppController(
         scope.launch {
             _ui.update { it.copy(isLoggingIn = true, loginError = null) }
             cleanupSession()
-            val newRepo: MeetingRepository = if (_ui.value.demoMode) {
-                LocalMeetingRepository(scope)
-            } else {
-                RemoteMeetingRepository(_ui.value.serverUrl.trim(), scope)
+            val url = _ui.value.serverUrl.trim()
+            if (!url.startsWith("ws://") && !url.startsWith("wss://")) {
+                _ui.update { it.copy(isLoggingIn = false, loginError = "Alamat server harus diawali ws:// atau wss://") }
+                return@launch
             }
+            val newRepo: MeetingRepository = RemoteMeetingRepository(url, scope)
             val result = newRepo.login(username.trim(), pin.trim(), currentDeviceType)
             result.fold(
                 onSuccess = { profile ->
@@ -201,14 +202,25 @@ class AppController(
     private fun observeRepository(r: MeetingRepository) {
         sessionJobs += scope.launch {
             r.room.collect { roomState ->
+                val newStatus = roomState?.session?.status
+                val justWentLive = newStatus == SessionStatus.LIVE && lastSessionStatus != SessionStatus.LIVE
+                lastSessionStatus = newStatus
                 _ui.update { current ->
                     val updatedUser = current.user?.let { u -> roomState?.user(u.id) ?: u }
+                    val autoOpenDoc = justWentLive && updatedUser?.isLeader == false
+                    val follow = if (autoOpenDoc) true else current.followLeader
                     val targetPage = when {
                         roomState == null -> current.viewingPage
-                        current.followLeader -> roomState.session.leaderPage
+                        follow -> roomState.session.leaderPage
                         else -> current.viewingPage.coerceIn(1, (roomState.document?.pageCount ?: 1).coerceAtLeast(1))
                     }
-                    current.copy(user = updatedUser, room = roomState, viewingPage = targetPage)
+                    current.copy(
+                        user = updatedUser,
+                        room = roomState,
+                        activeTab = if (autoOpenDoc) AppTab.ROOM else current.activeTab,
+                        followLeader = follow,
+                        viewingPage = targetPage,
+                    )
                 }
                 syncFocusLock()
             }

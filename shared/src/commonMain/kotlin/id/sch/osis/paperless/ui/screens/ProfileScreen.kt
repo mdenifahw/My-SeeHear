@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -71,6 +72,7 @@ fun ProfileScreen(ui: AppUiState, controller: AppController) {
     val canAddLeaders = Permissions.canEnd(me)
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<id.sch.osis.paperless.domain.UserProfile?>(null) }
     var showCsvDialog by remember { mutableStateOf(false) }
     var csvText by remember { mutableStateOf(CsvAccountParser.TEMPLATE) }
 
@@ -183,11 +185,14 @@ fun ProfileScreen(ui: AppUiState, controller: AppController) {
                                     checked = p.roomAccess,
                                     onCheckedChange = { controller.setRoomAccess(p.id, it) },
                                 )
-                                IconButton(onClick = { controller.deleteAccount(p.id) }) {
-                                    Icon(Icons.Rounded.Delete, "Hapus", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
-                                }
                             } else {
-                                StatusPill("Pimpinan", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
+                                StatusPill("Wakil", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
+                            }
+                            IconButton(onClick = { editTarget = p }) {
+                                Icon(Icons.Rounded.Edit, "Edit", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+                            }
+                            IconButton(onClick = { controller.deleteAccount(p.id) }) {
+                                Icon(Icons.Rounded.Delete, "Hapus", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
                             }
                         }
                     }
@@ -262,11 +267,12 @@ fun ProfileScreen(ui: AppUiState, controller: AppController) {
         }
     }
 
-    if (showAddDialog) {
-        AddMemberDialog(
+    if (showAddDialog || editTarget != null) {
+        AddOrEditMemberDialog(
+            existing = editTarget,
             canAddLeaders = canAddLeaders,
-            onDismiss = { showAddDialog = false },
-            onSave = { input -> controller.upsertAccount(input); showAddDialog = false },
+            onDismiss = { showAddDialog = false; editTarget = null },
+            onSave = { input -> controller.upsertAccount(input); showAddDialog = false; editTarget = null },
         )
     }
 
@@ -307,25 +313,26 @@ fun ProfileScreen(ui: AppUiState, controller: AppController) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AddMemberDialog(
+private fun AddOrEditMemberDialog(
+    existing: id.sch.osis.paperless.domain.UserProfile?,
     canAddLeaders: Boolean,
     onDismiss: () -> Unit,
     onSave: (AccountInput) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var kelas by remember { mutableStateOf("XI-1") }
-    var jabatan by remember { mutableStateOf("Anggota") }
-    var category by remember { mutableStateOf(OrgCategory.SEKBID) }
-    var leaderPos by remember { mutableStateOf(LeaderPosition.KETUA_1) }
-    var unit by remember { mutableStateOf(OrgCatalog.sekbidUnits.first()) }
-    var username by remember { mutableStateOf("") }
-    var pin by remember { mutableStateOf("1234") }
+    var name by remember(existing) { mutableStateOf(existing?.name.orEmpty()) }
+    var kelas by remember(existing) { mutableStateOf(existing?.kelas ?: "XI-1") }
+    var jabatan by remember(existing) { mutableStateOf(existing?.jabatan ?: "Anggota") }
+    var category by remember(existing) { mutableStateOf(existing?.category ?: OrgCategory.SEKBID) }
+    var leaderPos by remember(existing) { mutableStateOf(existing?.leaderPosition ?: LeaderPosition.KETUA_1) }
+    var unit by remember(existing) { mutableStateOf(existing?.unit ?: OrgCatalog.sekbidUnits.first()) }
+    var username by remember(existing) { mutableStateOf(existing?.username.orEmpty()) }
+    var pin by remember(existing) { mutableStateOf(if (existing == null) "1234" else "") }
 
     val availableCategories = if (canAddLeaders) OrgCategory.entries else OrgCatalog.participantCategories
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tambah Anggota Rapat") },
+        title = { Text(if (existing == null) "Tambah Anggota Rapat" else "Edit Anggota Rapat") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama Lengkap") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -372,7 +379,13 @@ private fun AddMemberDialog(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = username, onValueChange = { username = it.lowercase().trim() }, label = { Text("Username") }, singleLine = true, modifier = Modifier.weight(1.4f))
-                    OutlinedTextField(value = pin, onValueChange = { if (it.length <= 6) pin = it.filter(Char::isDigit) }, label = { Text("PIN") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(
+                        value = pin,
+                        onValueChange = { if (it.length <= 6) pin = it.filter(Char::isDigit) },
+                        label = { Text(if (existing == null) "PIN" else "PIN Baru (opsional)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         },
@@ -381,6 +394,7 @@ private fun AddMemberDialog(
                 onClick = {
                     onSave(
                         AccountInput(
+                            id = existing?.id,
                             name = name,
                             kelas = kelas,
                             jabatan = jabatan,
@@ -388,11 +402,12 @@ private fun AddMemberDialog(
                             unit = unit,
                             username = username,
                             pin = pin,
+                            roomAccess = existing?.roomAccess ?: true,
                             leaderPosition = if (category == OrgCategory.PIMPINAN) leaderPos else null,
                         ),
                     )
                 },
-                enabled = name.isNotBlank() && username.length >= 3 && pin.length >= 4,
+                enabled = name.isNotBlank() && username.length >= 3 && (existing != null || pin.length >= 4),
                 shape = RoundedCornerShape(12.dp),
             ) { Text("Simpan") }
         },

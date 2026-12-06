@@ -140,10 +140,21 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    doc?.let { "${it.fileName} • ${it.pageCount} halaman" } ?: "Belum ada dokumen laporan dilampirkan",
+                    doc?.let { "${it.fileName} • ${it.pageCount} halaman" } ?: "Belum ada laporan PDF/Word dilampirkan",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.88f),
                 )
+                if (Permissions.canCreateRoom(user) && (room.session.status == SessionStatus.PREPARING || room.session.status == SessionStatus.ENDED)) {
+                    Spacer(Modifier.height(12.dp))
+                    FilledTonalButton(
+                        onClick = { showNewSessionDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(Icons.Rounded.Add, null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Buat Ruang Rapat Baru")
+                    }
+                }
             }
         }
 
@@ -284,8 +295,8 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                             ),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Rounded.Highlight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
-                            Text("Ketuk kalimat", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Rounded.Highlight, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+                            Text("Ketuk kalimat untuk komentar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
