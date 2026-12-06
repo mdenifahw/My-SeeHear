@@ -69,8 +69,24 @@ class MeetingEngine(
 
     fun profile(id: String): UserProfile? = accounts[id]?.profile
 
-    /** Ekspor seluruh akun (termasuk PIN) untuk penyimpanan persisten di server. */
+    /** Ekspor seluruh akun (termasuk password) untuk penyimpanan persisten. */
     fun exportAccounts(): List<UserAccount> = accounts.values.toList()
+
+    /** Memuat state terbaru dari Supabase ke engine lokal. */
+    fun replaceState(remote: RoomState, latestAccounts: List<UserAccount>) {
+        if (latestAccounts.isNotEmpty()) {
+            accounts.clear()
+            latestAccounts.forEach { accounts[it.profile.id] = it }
+        }
+        _state.value = remote.copy(users = accounts.values.map { it.profile })
+    }
+
+    fun replaceAccounts(latestAccounts: List<UserAccount>) {
+        if (latestAccounts.isEmpty()) return
+        accounts.clear()
+        latestAccounts.forEach { accounts[it.profile.id] = it }
+        _state.value = _state.value.copy(users = accounts.values.map { it.profile })
+    }
 
     // ───────────────────────────── helpers ─────────────────────────────
 
@@ -476,8 +492,8 @@ class MeetingEngine(
         val existing = input.id?.let { accounts[it] }
         if (accounts.values.any { it.profile.username == username && it.profile.id != existing?.profile?.id }) return "Username sudah dipakai."
         val pin = input.pin.trim()
-        if (existing == null && !Regex("^\\d{4,6}$").matches(pin)) return "PIN wajib 4–6 digit angka."
-        if (existing != null && pin.isNotEmpty() && !Regex("^\\d{4,6}$").matches(pin)) return "PIN wajib 4–6 digit angka."
+        if (existing == null && pin.length < 4) return "Password minimal 4 karakter."
+        if (existing != null && pin.isNotEmpty() && pin.length < 4) return "Password minimal 4 karakter."
         val isLeaderAcc = input.category == OrgCategory.PIMPINAN
         val pos = if (isLeaderAcc) (input.leaderPosition ?: id.sch.osis.paperless.domain.LeaderPosition.SEKRETARIS) else null
         val profile = UserProfile(

@@ -4,7 +4,7 @@ import id.sch.osis.paperless.core.currentDeviceType
 import id.sch.osis.paperless.core.nowMillis
 import id.sch.osis.paperless.data.ConnectionState
 import id.sch.osis.paperless.data.MeetingRepository
-import id.sch.osis.paperless.data.RemoteMeetingRepository
+import id.sch.osis.paperless.data.SupabaseMeetingRepository
 import id.sch.osis.paperless.domain.AccountInput
 import id.sch.osis.paperless.domain.DeviceLockState
 import id.sch.osis.paperless.domain.HighlightAnchor
@@ -170,12 +170,7 @@ class AppController(
         scope.launch {
             _ui.update { it.copy(isLoggingIn = true, loginError = null) }
             cleanupSession()
-            val url = _ui.value.serverUrl.trim()
-            if (!url.startsWith("ws://") && !url.startsWith("wss://")) {
-                _ui.update { it.copy(isLoggingIn = false, loginError = "Alamat server harus diawali ws:// atau wss://") }
-                return@launch
-            }
-            val newRepo: MeetingRepository = RemoteMeetingRepository(url, scope)
+            val newRepo: MeetingRepository = SupabaseMeetingRepository(scope)
             val result = newRepo.login(username.trim(), pin.trim(), currentDeviceType)
             result.fold(
                 onSuccess = { profile ->

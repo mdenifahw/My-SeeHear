@@ -378,13 +378,13 @@ private fun AddOrEditMemberDialog(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = username, onValueChange = { username = it.lowercase().trim() }, label = { Text("Username") }, singleLine = true, modifier = Modifier.weight(1.4f))
+                    OutlinedTextField(value = username, onValueChange = { username = it.lowercase().trim() }, label = { Text("Username") }, singleLine = true, modifier = Modifier.weight(1.3f))
                     OutlinedTextField(
                         value = pin,
-                        onValueChange = { if (it.length <= 6) pin = it.filter(Char::isDigit) },
-                        label = { Text(if (existing == null) "PIN" else "PIN Baru (opsional)") },
+                        onValueChange = { if (it.length <= 32) pin = it },
+                        label = { Text(if (existing == null) "Password" else "Password Baru") },
                         singleLine = true,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1.2f),
                     )
                 }
             }
