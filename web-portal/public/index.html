@@ -14,72 +14,78 @@
 <body>
   <main class="canvas">
     <section class="app-frame" aria-label="Portal Instalasi My SeeHear">
-      <!-- Top Greeting Header (Foku-inspired) -->
+      <!-- Top Greeting Header (spans full width on Desktop & Mobile) -->
       <header class="top-bar">
         <div>
           <p class="greeting" id="greeting-text">Selamat datang</p>
           <p class="date-label" id="today-date">My SeeHear • OSIS 15</p>
         </div>
         <div class="badge-chip">
-          <img src="/logo15.png" alt="" width="20" height="20" class="chip-icon" />
+          <img src="/logo15.png" alt="" width="22" height="22" class="chip-icon" />
           <span>OSIS 15</span>
         </div>
       </header>
 
-      <!-- Soft Blue Stage Card with Logo15.png & Sparkles -->
-      <div class="hero-stage">
-        <span class="sparkle s1" aria-hidden="true">✦</span>
-        <span class="sparkle s2" aria-hidden="true">✦</span>
-        <span class="sparkle s3" aria-hidden="true">✧</span>
+      <!-- Adaptive 2-Column Content (1 col Mobile, 2 col Desktop/Tablet) -->
+      <div class="content-grid">
+        <!-- Left Column: Hero Stage + App Description -->
+        <div class="left-col">
+          <div class="hero-stage">
+            <span class="sparkle s1" aria-hidden="true">✦</span>
+            <span class="sparkle s2" aria-hidden="true">✦</span>
+            <span class="sparkle s3" aria-hidden="true">✧</span>
 
-        <div class="speech-bubble">
-          Siap rapat tanpa kertas?<br />
-          Pindai QR di bawah untuk memasang <strong>My SeeHear</strong>!
-        </div>
+            <div class="speech-bubble">
+              Siap rapat tanpa kertas?<br />
+              Pindai QR untuk memasang <strong>My SeeHear</strong>!
+            </div>
 
-        <div class="logo-halo">
-          <img src="/logo15.png" alt="Logo My SeeHear OSIS 15" width="112" height="112" class="hero-logo" />
-        </div>
+            <div class="logo-halo">
+              <img src="/logo15.png" alt="Logo My SeeHear OSIS 15" width="116" height="116" class="hero-logo" />
+            </div>
 
-        <div class="mini-stats">
-          <div class="stat-pill">
-            <span class="stat-label">📄 Paperless</span>
-            <strong class="stat-value">100%</strong>
+            <div class="mini-stats">
+              <div class="stat-pill">
+                <span class="stat-label">📄 Paperless</span>
+                <strong class="stat-value">100% Digital</strong>
+              </div>
+              <div class="stat-pill">
+                <span class="stat-label">🎯 Fokus Rapat</span>
+                <strong class="stat-value">OSIS · MPK</strong>
+              </div>
+            </div>
           </div>
-          <div class="stat-pill">
-            <span class="stat-label">🎯 Fokus Rapat</span>
-            <strong class="stat-value">OSIS · MPK</strong>
+
+          <div class="intro-copy">
+            <h1>My SeeHear</h1>
+            <p>
+              Aplikasi rapat paperless untuk pengurus OSIS &amp; MPK. Baca laporan PDF/Word bersama,
+              sorot poin revisi secara langsung, dan jaga fokus penuh selama rapat berlangsung.
+            </p>
           </div>
         </div>
-      </div>
 
-      <!-- Deskripsi Aplikasi -->
-      <div class="intro-copy">
-        <h1>My SeeHear</h1>
-        <p>
-          Aplikasi rapat paperless untuk pengurus OSIS &amp; MPK. Baca laporan PDF/Word bersama,
-          sorot poin revisi secara langsung, dan jaga fokus penuh selama rapat berlangsung.
-        </p>
-      </div>
+        <!-- Right Column: Universal QR Code Card -->
+        <div class="qr-card" aria-live="polite">
+          <div class="qr-header">
+            <span class="qr-title">Pasang di HP Android</span>
+            <span class="qr-tag">1 QR untuk Semua</span>
+          </div>
 
-      <!-- 1 Universal QR Code Card -->
-      <div class="qr-card" aria-live="polite">
-        <div class="qr-header">
-          <span class="qr-title">Pasang di HP Android</span>
-          <span class="qr-tag">1 QR untuk Semua Perangkat</span>
+          <div class="qr-box" id="universal-qr-box" aria-label="QR Code Instalasi My SeeHear">
+            <div class="qr-loading">Memuat QR Code…</div>
+          </div>
+
+          <div class="cta-pill" role="note">
+            Pindai QR dengan Kamera HP Android
+          </div>
+
+          <ol class="step-list">
+            <li>Arahkan kamera HP / Google Lens ke QR Code ini.</li>
+            <li>Unduh file <strong>MySeeHear-Android.apk</strong> dan buka untuk memasang.</li>
+            <li>Masuk menggunakan akun OSIS / MPK langsung di dalam aplikasi.</li>
+          </ol>
         </div>
-
-        <div class="qr-box" id="universal-qr-box" aria-label="QR Code Instalasi My SeeHear">
-          <div class="qr-loading">Memuat QR Code…</div>
-        </div>
-
-        <div class="cta-pill" role="note">
-          Pindai QR dengan Kamera HP Android
-        </div>
-
-        <p class="micro-steps">
-          Pindai QR → Unduh <strong>MySeeHear-Android.apk</strong> → Instal &amp; masuk di dalam aplikasi.
-        </p>
       </div>
     </section>
   </main>
