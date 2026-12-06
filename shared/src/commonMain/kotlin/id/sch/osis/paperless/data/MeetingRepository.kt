@@ -5,8 +5,12 @@ import id.sch.osis.paperless.domain.RoomState
 import id.sch.osis.paperless.domain.UserProfile
 import id.sch.osis.paperless.protocol.ClientCommand
 import id.sch.osis.paperless.protocol.ServerEvent
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+
+/** Membuat HttpClient Ktor dengan engine platform (OkHttp / CIO / Darwin). */
+expect fun createRealtimeHttpClient(): HttpClient
 
 enum class ConnectionState(val label: String) {
     DISCONNECTED("Terputus"),

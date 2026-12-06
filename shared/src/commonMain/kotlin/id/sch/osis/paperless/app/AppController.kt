@@ -28,17 +28,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** 5 halaman utama untuk masing-masing peran (Pimpinan Rapat & Peserta Rapat). */
+/** 5 halaman utama untuk masing-masing peran (Pimpinan/Wakil Rapat & Peserta Rapat). */
 enum class AppTab(val leaderLabel: String, val participantLabel: String) {
-    ROOM("Dokumen", "Dokumen"),
+    ROOM("Laporan", "Laporan"),
+    CHAT("Pertanyaan", "Pertanyaan"),
     ATTENDANCE("Kehadiran", "Kehadiran"),
-    ACCESS("Izin & Kunci", "Minta Izin"),
-    CHAT("Diskusi", "Diskusi"),
-    PROFILE("Profil & Akun", "Profil"),
+    ACCESS("Izin", "Izin"),
+    PROFILE("Profil", "Profil"),
 }
 
 enum class ChatFilter(val label: String) {
     ALL("Semua"),
+    MY_QUESTIONS("Pertanyaan Saya"),
     LEADER_HIGHLIGHTS("Sorotan Pimpinan"),
     PARTICIPANT_HIGHLIGHTS("Sorotan Peserta"),
     REVISIONS("Poin Revisi"),
@@ -321,7 +322,7 @@ class AppController(
 
     fun sendHighlight(anchor: HighlightAnchor, comment: String) {
         send(ClientCommand.SendHighlight(anchor, comment))
-        showBanner(NoticeLevel.SUCCESS, "Sorotan dikirim ke Ruang Diskusi (Hal. ${anchor.page}).")
+        showBanner(NoticeLevel.SUCCESS, "Pertanyaan dikirim ke halaman Pertanyaan (Hal. ${anchor.page}).")
     }
 
     fun sendChat(text: String, replyToId: String? = null) = send(ClientCommand.SendChat(text, replyToId))

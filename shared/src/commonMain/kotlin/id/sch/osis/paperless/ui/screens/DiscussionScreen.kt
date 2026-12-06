@@ -78,9 +78,10 @@ fun DiscussionScreen(ui: AppUiState, controller: AppController) {
     var revisionTarget by remember { mutableStateOf<ChatMessage?>(null) }
     var revisionNote by remember { mutableStateOf("") }
 
-    val filtered = remember(room.messages, ui.chatFilter) {
+    val filtered = remember(room.messages, ui.chatFilter, me.id) {
         when (ui.chatFilter) {
             ChatFilter.ALL -> room.messages
+            ChatFilter.MY_QUESTIONS -> room.messages.filter { it.kind == MessageKind.HIGHLIGHT && it.senderId == me.id }
             ChatFilter.LEADER_HIGHLIGHTS -> room.messages.filter { it.kind == MessageKind.HIGHLIGHT && it.senderRole == UserRole.LEADER }
             ChatFilter.PARTICIPANT_HIGHLIGHTS -> room.messages.filter { it.kind == MessageKind.HIGHLIGHT && it.senderRole == UserRole.PARTICIPANT }
             ChatFilter.REVISIONS -> room.messages.filter { it.revision }
@@ -89,14 +90,14 @@ fun DiscussionScreen(ui: AppUiState, controller: AppController) {
     val revisionCount = remember(room.messages) { room.messages.count { it.revision } }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Filter bar + Ekspor Notulensi (Sekretaris / Ketua Umum)
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        // Filter bar + Ekspor Notulensi (Wakil / Pimpinan Rapat)
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Ruang Diskusi & Sorotan", style = MaterialTheme.typography.titleMedium)
+                Text("Pertanyaan & Sorotan", style = MaterialTheme.typography.titleMedium)
                 if (Permissions.canExport(me)) {
                     FilledTonalButton(
                         onClick = controller::exportRevisions,
@@ -137,8 +138,8 @@ fun DiscussionScreen(ui: AppUiState, controller: AppController) {
                 item {
                     EmptyPlaceholder(
                         icon = Icons.Rounded.Forum,
-                        title = "Belum Ada Diskusi",
-                        subtitle = "Blok kalimat di halaman Dokumen atau kirim tanggapan di bawah ini.",
+                        title = "Belum Ada Pertanyaan",
+                        subtitle = "Blok kalimat di halaman Laporan untuk mengajukan pertanyaan atau alasan terkait isi laporan.",
                     )
                 }
             } else {
@@ -203,10 +204,10 @@ fun DiscussionScreen(ui: AppUiState, controller: AppController) {
                     OutlinedTextField(
                         value = composer,
                         onValueChange = { composer = it },
-                        placeholder = { Text("Tulis tanggapan diskusi…") },
+                        placeholder = { Text("Tulis tanggapan atau pertanyaan…") },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                     )
                     FilledIconButton(
                         onClick = {

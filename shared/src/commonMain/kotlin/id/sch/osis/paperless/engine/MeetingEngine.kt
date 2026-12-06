@@ -188,20 +188,28 @@ class MeetingEngine(
             }
 
             is ClientCommand.PrepareNewSession -> {
-                if (!Permissions.canCreateRoom(actor)) return "Hanya Pimpinan Rapat (Ketua Umum) yang dapat membuat ruang rapat baru."
+                if (!Permissions.canCreateRoom(actor)) return "Hanya Pimpinan Rapat (Ketua Umum) yang dapat membuat ruang rapat."
                 if (session.status == SessionStatus.LIVE || session.status == SessionStatus.BREAK) return "Akhiri rapat yang sedang berjalan terlebih dahulu."
+                val roomTitle = cmd.title.trim().ifBlank { "Rapat OSIS & MPK" }
                 mutate { st ->
-                    st.copy(
-                        session = MeetingSession(
-                            id = Ids.newId("s"), code = Ids.sessionCode(), title = cmd.title.ifBlank { "Rapat OSIS & MPK" },
-                            documentId = st.document?.id,
+                    system(
+                        audit(
+                            st.copy(
+                                session = MeetingSession(
+                                    id = Ids.newId("s"), code = Ids.sessionCode(), title = roomTitle,
+                                    status = SessionStatus.PREPARING,
+                                    documentId = st.document?.id,
+                                ),
+                                messages = emptyList(),
+                                unlockRequests = emptyList(),
+                                presence = st.presence.filter { it.status != PresenceStatus.OFFLINE },
+                            ),
+                            AuditType.SESSION_STARTED, actor, "Membuat ruang rapat: $roomTitle",
                         ),
-                        messages = emptyList(),
-                        unlockRequests = emptyList(),
-                        presence = st.presence.filter { it.status != PresenceStatus.OFFLINE },
+                        "🏛️ Ruang rapat \"$roomTitle\" dibuat oleh ${actor.name}. Menunggu rapat dimulai.",
                     )
                 }
-                notify(NoticeLevel.INFO, "Ruang rapat baru dibuat: ${cmd.title.ifBlank { "Rapat OSIS & MPK" }}")
+                notify(NoticeLevel.INFO, "Ruang rapat baru dibuat: $roomTitle")
                 null
             }
 

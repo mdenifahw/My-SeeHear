@@ -1,5 +1,7 @@
 package id.sch.osis.paperless.platform
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -8,6 +10,9 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Environment
 import android.provider.OpenableColumns
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import java.util.zip.Inflater
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -88,7 +93,7 @@ class AndroidDocumentBridge(private val activity: ComponentActivity) : DocumentB
                 )
             }
             "pdf" -> {
-                val pages = extractPdfPages(uri, title)
+                val (pages, images) = extractPdfPagesAndImages(uri, title)
                 DocumentFactory.build(
                     id = Ids.newId("doc"),
                     title = title,
@@ -100,6 +105,7 @@ class AndroidDocumentBridge(private val activity: ComponentActivity) : DocumentB
                     uploadedAt = now,
                     sourceKey = uri.toString(),
                     conversionNote = "Dokumen PDF (${pages.size} halaman).",
+                    pageImages = images,
                 )
             }
             else -> {
@@ -135,36 +141,109 @@ class AndroidDocumentBridge(private val activity: ComponentActivity) : DocumentB
         return null
     }
 
-    private fun extractPdfPages(uri: Uri, title: String): List<List<RawBlock>> {
-        var pageCount = 1
+    private fun extractPdfPagesAndImages(uri: Uri, title: String): Pair<List<List<RawBlock>>, List<String?>> {
+        val renderedImages = mutableListOf<String?>()
         runCatching {
             activity.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
                 PdfRenderer(pfd).use { renderer ->
-                    pageCount = renderer.pageCount.coerceAtLeast(1)
+                    val count = renderer.pageCount.coerceIn(1, 25)
+                    for (i in 0 until count) {
+                        renderer.openPage(i).use { page ->
+                            val targetW = 900
+                            val targetH = ((page.height.toFloat() / page.width.coerceAtLeast(1)) * targetW).toInt().coerceIn(200, 1600)
+                            val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+                            Canvas(bmp).drawColor(Color.WHITE)
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val out = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 65, out)
+                            bmp.recycle()
+                            renderedImages += Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                        }
+                    }
                 }
             }
         }
-        // Ekstraksi teks ringan dari stream PDF ASCII bila tersedia; fallback ke blok halaman terindeks.
-        val rawBytes = activity.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-        val ascii = String(rawBytes, Charsets.ISO_8859_1)
-        val extracted = Regex("\\(([^()]{4,240})\\)\\s*Tj").findAll(ascii)
-            .map { it.groupValues[1].replace("\\(", "(").replace("\\)", ")").trim() }
-            .filter { line -> line.count { it.isLetterOrDigit() } >= 3 }
-            .toList()
+        val pageCount = renderedImages.size.coerceAtLeast(1)
 
-        if (extracted.size >= 4) {
-            val blocks = PdfTextLayout.toBlocks(extracted.joinToString("\n"))
-            return DocumentFactory.paginate(blocks)
+        // Ekstraksi teks PDF (mendukung stream teks langsung maupun stream FlateDecode terkompresi)
+        val rawBytes = activity.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+        val extractedLines = extractPdfTextLines(rawBytes)
+
+        val textPages: List<List<RawBlock>> = if (extractedLines.size >= 2) {
+            val allBlocks = PdfTextLayout.toBlocks(extractedLines.joinToString("\n"))
+            val chunked = if (pageCount > 1 && allBlocks.size >= pageCount) {
+                val perPage = (allBlocks.size + pageCount - 1) / pageCount
+                allBlocks.chunked(perPage)
+            } else {
+                DocumentFactory.paginate(allBlocks)
+            }
+            if (chunked.size < pageCount) {
+                chunked + List(pageCount - chunked.size) { listOf(RawBlock(BlockKind.HEADING, "$title — Halaman ${chunked.size + it + 1}")) }
+            } else chunked
+        } else {
+            (1..pageCount).map { p ->
+                listOf(
+                    RawBlock(BlockKind.HEADING, "$title — Halaman $p"),
+                    RawBlock(BlockKind.PARAGRAPH, "Halaman $p ditampilkan sebagai gambar PDF di atas. Ketuk kalimat ini jika ingin mengajukan pertanyaan terkait Halaman $p."),
+                )
+            }
         }
-        return (1..pageCount).map { p ->
-            listOf(
-                RawBlock(BlockKind.HEADING, "$title — Halaman $p"),
-                RawBlock(
-                    BlockKind.PARAGRAPH,
-                    "Halaman $p dari dokumen PDF '$title' terdeteksi ($pageCount halaman). Untuk sorotan kalimat penuh pada PDF terkompresi/hasil pindai, unggah versi .docx atau aktifkan konverter server.",
-                ),
-            )
+        return textPages to renderedImages
+    }
+
+    private fun extractPdfTextLines(rawBytes: ByteArray): List<String> {
+        val rawAscii = String(rawBytes, Charsets.ISO_8859_1)
+        val textBuffers = mutableListOf(rawAscii)
+
+        // Dekompresi stream FlateDecode agar PDF dari Word / Google Docs / Canva terbaca teksnya
+        var searchIdx = 0
+        while (true) {
+            val streamStart = rawAscii.indexOf("stream", searchIdx)
+            if (streamStart < 0) break
+            var dataStart = streamStart + 6
+            if (dataStart < rawBytes.size && rawBytes[dataStart] == '\r'.code.toByte()) dataStart++
+            if (dataStart < rawBytes.size && rawBytes[dataStart] == '\n'.code.toByte()) dataStart++
+            val streamEnd = rawAscii.indexOf("endstream", dataStart)
+            if (streamEnd < 0) break
+            if (streamEnd > dataStart && streamEnd - dataStart < 2_000_000) {
+                runCatching {
+                    val inflater = Inflater()
+                    inflater.setInput(rawBytes, dataStart, streamEnd - dataStart)
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(4096)
+                    while (!inflater.finished()) {
+                        val n = inflater.inflate(buf)
+                        if (n == 0) break
+                        out.write(buf, 0, n)
+                    }
+                    inflater.end()
+                    val decompressed = out.toString(Charsets.ISO_8859_1.name())
+                    if (decompressed.contains("Tj") || decompressed.contains("TJ")) {
+                        textBuffers += decompressed
+                    }
+                }
+            }
+            searchIdx = streamEnd + 9
         }
+
+        val lines = mutableListOf<String>()
+        val tjRegex = Regex("\\(([^()]{1,240})\\)\\s*Tj")
+        val tjArrayRegex = Regex("\\[(.*?)\\]\\s*TJ", setOf(RegexOption.DOT_MATCHES_ALL))
+        val innerParen = Regex("\\(([^()]*)\\)")
+
+        for (buf in textBuffers) {
+            tjRegex.findAll(buf).forEach { m ->
+                val clean = m.groupValues[1].replace("\\(", "(").replace("\\)", ")").replace("\\n", " ").trim()
+                if (clean.count { it.isLetterOrDigit() } >= 2) lines += clean
+            }
+            tjArrayRegex.findAll(buf).forEach { m ->
+                val combined = innerParen.findAll(m.groupValues[1])
+                    .joinToString("") { it.groupValues[1].replace("\\(", "(").replace("\\)", ")") }
+                    .trim()
+                if (combined.count { it.isLetterOrDigit() } >= 3) lines += combined
+            }
+        }
+        return lines.distinct()
     }
 
     private fun resolveFileName(uri: Uri): String {

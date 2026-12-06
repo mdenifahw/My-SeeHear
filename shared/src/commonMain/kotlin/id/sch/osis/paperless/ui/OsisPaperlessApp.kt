@@ -1,15 +1,18 @@
 package id.sch.osis.paperless.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Badge
@@ -23,7 +26,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -39,6 +41,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,8 +50,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.sch.osis.paperless.app.AppController
 import id.sch.osis.paperless.app.AppTab
+import id.sch.osis.paperless.domain.MessageKind
 import id.sch.osis.paperless.domain.UnlockStatus
 import id.sch.osis.paperless.protocol.NoticeLevel
+import id.sch.osis.paperless.ui.components.AvatarBadge
 import id.sch.osis.paperless.ui.components.IncomingNotificationBanner
 import id.sch.osis.paperless.ui.screens.AccessControlScreen
 import id.sch.osis.paperless.ui.screens.AttendanceScreen
@@ -75,6 +80,7 @@ fun OsisPaperlessApp(controller: AppController) {
         val pendingUnlockCount = if (user.isLeader) {
             ui.room!!.unlockRequests.count { it.status == UnlockStatus.PENDING }
         } else 0
+        val questionCount = ui.room!!.messages.count { it.kind == MessageKind.HIGHLIGHT }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             val useRail = maxWidth >= 720.dp
@@ -88,29 +94,46 @@ fun OsisPaperlessApp(controller: AppController) {
                             titleContentColor = MaterialTheme.colorScheme.onBackground,
                         ),
                         title = {
-                            Column {
-                                Text(
-                                    "My SeeHear",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                )
-                                Text(
-                                    "${user.name} • ${user.orgLabel}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                AvatarBadge(user.initials, user.category, size = 38.dp)
+                                Column {
+                                    Text(
+                                        user.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        "${user.jabatan} • ${user.orgLabel}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         },
                         actions = {
-                            IconButton(onClick = controller::toggleDarkMode) {
-                                Icon(
-                                    if (ui.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                    contentDescription = "Ganti Tema",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                            Surface(
+                                onClick = controller::toggleDarkMode,
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 1.dp,
+                                modifier = Modifier.padding(end = 12.dp),
+                            ) {
+                                Box(modifier = Modifier.padding(8.dp)) {
+                                    Icon(
+                                        if (ui.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                        contentDescription = "Ganti Tema",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
                             }
                         },
                     )
@@ -120,7 +143,11 @@ fun OsisPaperlessApp(controller: AppController) {
                         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                             AppTab.entries.forEach { tab ->
                                 val label = if (user.isLeader) tab.leaderLabel else tab.participantLabel
-                                val badgeCount = if (tab == AppTab.ACCESS) pendingUnlockCount else 0
+                                val badgeCount = when (tab) {
+                                    AppTab.ACCESS -> pendingUnlockCount
+                                    AppTab.CHAT -> questionCount
+                                    else -> 0
+                                }
                                 NavigationBarItem(
                                     selected = ui.activeTab == tab,
                                     onClick = { controller.selectTab(tab) },
@@ -144,7 +171,11 @@ fun OsisPaperlessApp(controller: AppController) {
                         NavigationRail(containerColor = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxHeight()) {
                             AppTab.entries.forEach { tab ->
                                 val label = if (user.isLeader) tab.leaderLabel else tab.participantLabel
-                                val badgeCount = if (tab == AppTab.ACCESS) pendingUnlockCount else 0
+                                val badgeCount = when (tab) {
+                                    AppTab.ACCESS -> pendingUnlockCount
+                                    AppTab.CHAT -> questionCount
+                                    else -> 0
+                                }
                                 NavigationRailItem(
                                     selected = ui.activeTab == tab,
                                     onClick = { controller.selectTab(tab) },

@@ -65,6 +65,9 @@ class MeetingEngineTest {
 
         val budi = engine.authenticate("budi", "1234")!!
         assertNull(engine.handle(budi.id, ClientCommand.JoinRoom(DeviceType.ANDROID)))
+        assertEquals(SessionStatus.IDLE, engine.state.value.session.status)
+        assertNull(engine.handle(ketum.id, ClientCommand.PrepareNewSession("Rapat Pleno OSIS 15")))
+        assertEquals(SessionStatus.PREPARING, engine.state.value.session.status)
         assertNull(engine.handle(ketum.id, ClientCommand.UploadDocument(sampleDoc())))
         assertNull(engine.handle(ketum.id, ClientCommand.StartMeeting))
         assertEquals(SessionStatus.LIVE, engine.state.value.session.status)

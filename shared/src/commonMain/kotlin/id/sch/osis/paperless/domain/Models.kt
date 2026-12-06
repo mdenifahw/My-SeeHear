@@ -79,7 +79,8 @@ data class AccountInput(
 
 @Serializable
 enum class SessionStatus(val label: String) {
-    PREPARING("Persiapan"),
+    IDLE("Belum Ada Ruang"),
+    PREPARING("Menunggu Mulai"),
     LIVE("Rapat Berlangsung"),
     BREAK("Istirahat"),
     ENDED("Rapat Selesai"),
@@ -88,10 +89,10 @@ enum class SessionStatus(val label: String) {
 @Serializable
 data class MeetingSession(
     val id: String,
-    /** Kode sesi rapat — juga dipakai untuk validasi unduhan di Web Portal QR. */
+    /** Kode sesi rapat. */
     val code: String,
     val title: String,
-    val status: SessionStatus = SessionStatus.PREPARING,
+    val status: SessionStatus = SessionStatus.IDLE,
     val documentId: String? = null,
     val leaderPage: Int = 1,
     val startedAt: Long? = null,
@@ -118,7 +119,12 @@ data class DocBlock(val id: String, val kind: BlockKind, val sentences: List<Str
 }
 
 @Serializable
-data class DocPage(val number: Int, val blocks: List<DocBlock>)
+data class DocPage(
+    val number: Int,
+    val blocks: List<DocBlock>,
+    /** Pratinjau halaman PDF asli terkompresi (Base64 JPEG) agar tampilan identik di semua perangkat. */
+    val imageBase64: String? = null,
+)
 
 @Serializable
 data class MeetingDocument(

@@ -102,6 +102,7 @@ object DocumentFactory {
         uploadedAt: Long,
         sourceKey: String? = null,
         conversionNote: String? = null,
+        pageImages: List<String?> = emptyList(),
     ): MeetingDocument {
         val docPages = pages.mapIndexed { pageIndex, raw ->
             DocPage(
@@ -113,9 +114,10 @@ object DocumentFactory {
                     if (sentences.isEmpty() || sentences.all { it.isBlank() }) null
                     else DocBlock(id = "p${pageIndex + 1}b$blockIndex", kind = block.kind, sentences = sentences)
                 },
+                imageBase64 = pageImages.getOrNull(pageIndex),
             )
         }.ifEmpty {
-            listOf(DocPage(1, listOf(DocBlock("p1b0", BlockKind.PARAGRAPH, listOf("(Dokumen kosong)")))))
+            listOf(DocPage(1, listOf(DocBlock("p1b0", BlockKind.PARAGRAPH, listOf("(Dokumen kosong)"))), pageImages.firstOrNull()))
         }
         return MeetingDocument(
             id = id, title = title, fileName = fileName, format = format, pages = docPages,

@@ -1,5 +1,6 @@
 package id.sch.osis.paperless.core
 
+import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.serialization.Serializable
 
 /** Jenis perangkat yang terhubung ke ruang rapat. */
@@ -22,6 +23,9 @@ expect fun formatTime(epochMillis: Long): String
 
 /** Format tanggal lokal (id-ID), mis. "24 Nov 2026". */
 expect fun formatDate(epochMillis: Long): String
+
+/** Mendekode gambar halaman PDF (Base64 JPEG/PNG) menjadi [ImageBitmap] Compose. */
+expect fun decodeImageBitmap(base64: String): ImageBitmap?
 
 object Ids {
     private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
