@@ -13,7 +13,7 @@ val isMacHost = System.getProperty("os.name").lowercase().contains("mac")
 kotlin {
     android {
         namespace = "id.sch.osis.paperless.shared"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 24
         androidResources { enable = true }
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }

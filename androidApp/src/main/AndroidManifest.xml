@@ -10,17 +10,20 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.OSISPaperless"
-        android:usesCleartextTraffic="true">
+        android:theme="@style/Theme.OSISPaperless">
 
-        <!-- resizeableActivity="false" mencegah split-screen bypass selama rapat -->
+        <!--
+            resizeableActivity="false" mencegah split-screen bypass selama rapat.
+            Screen Pinning / Lock Task Mode tetap bekerja melalui Activity.startLockTask()
+            tanpa perlu mendeklarasikan lockTaskMode="if_whitelisted" yang memicu Play Protect.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:lockTaskMode="if_whitelisted"
             android:resizeableActivity="false"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -29,16 +32,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Listener notifikasi aman: menampilkan pratinjau baca-saja tanpa membuka aplikasi sumber -->
-        <service
-            android:name="id.sch.osis.paperless.platform.OsisNotificationListenerService"
-            android:exported="false"
-            android:label="@string/notification_listener_label"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
+        <!--
+            Catatan Play Protect Enhanced Fraud Protection (Android 13+):
+            Deklarasi BIND_NOTIFICATION_LISTENER_SERVICE pada APK sideload dari browser
+            diblokir keras oleh Google Play Protect ("Aplikasi diblokir / membahayakan perangkat").
+            Aktifkan kembali blok <service> ini hanya jika distribusi dilakukan via Google Play Store
+            atau MDM sekolah (Android Enterprise).
+        -->
     </application>
 
 </manifest>

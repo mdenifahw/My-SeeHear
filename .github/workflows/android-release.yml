@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Versi rilis (contoh: v1.0.0)"
+        description: "Versi rilis (contoh: v1.0.1)"
         required: true
-        default: "v1.0.0"
+        default: "v1.0.1"
 
 permissions:
   contents: write
@@ -30,11 +30,36 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Android APK
-        run: ./gradlew :androidApp:assembleDebug :shared:desktopTest --no-daemon
+      - name: Prepare Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p androidApp/keystore
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > androidApp/keystore/myseehear-release.jks
+            echo "RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> $GITHUB_ENV
+            echo "RELEASE_KEY_ALIAS=${KEY_ALIAS:-myseehear}" >> $GITHUB_ENV
+            echo "RELEASE_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" >> $GITHUB_ENV
+          else
+            # Fallback release key (non-debuggable) jika GitHub Secrets belum diatur
+            keytool -genkeypair -v -keystore androidApp/keystore/myseehear-release.jks \
+              -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias myseehear -storepass MySeeHear2026! -keypass MySeeHear2026! \
+              -dname "CN=My SeeHear OSIS, OU=OSIS SMA, O=My SeeHear, L=Indonesia, C=ID"
+            echo "RELEASE_STORE_PASSWORD=MySeeHear2026!" >> $GITHUB_ENV
+            echo "RELEASE_KEY_ALIAS=myseehear" >> $GITHUB_ENV
+            echo "RELEASE_KEY_PASSWORD=MySeeHear2026!" >> $GITHUB_ENV
+          fi
+          echo "RELEASE_STORE_FILE=androidApp/keystore/myseehear-release.jks" >> $GITHUB_ENV
+
+      - name: Build Signed Release APK
+        run: ./gradlew :androidApp:assembleRelease :shared:desktopTest --no-daemon
 
       - name: Rename APK asset
-        run: cp androidApp/build/outputs/apk/debug/androidApp-debug.apk MySeeHear-Android.apk
+        run: cp androidApp/build/outputs/apk/release/androidApp-release.apk MySeeHear-Android.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -42,7 +67,7 @@ jobs:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           name: "My SeeHear ${{ github.event.inputs.tag || github.ref_name }}"
           body: |
-            Rilis resmi **My SeeHear** untuk perangkat Android.
+            Rilis resmi **My SeeHear** (Signed Release APK, non-debuggable, Play Protect friendly) untuk perangkat Android.
             Unduh hanya melalui **Portal QR Code My SeeHear** (Vercel) menggunakan Kode Sesi Rapat dari Pimpinan Rapat.
           files: |
             MySeeHear-Android.apk
