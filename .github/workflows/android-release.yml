@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Versi rilis (contoh: v1.0.1)"
+        description: "Versi rilis (contoh: v1.0.3)"
         required: true
-        default: "v1.0.1"
+        default: "v1.0.3"
 
 permissions:
   contents: write
@@ -21,11 +21,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup JDK 21
+      - name: Setup JDK 25 (matches gradle-daemon-jvm.properties)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
+
+      - name: Ensure gradlew is executable (LF)
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+
+      - name: Accept Android SDK Licenses
+        run: |
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -44,10 +55,9 @@ jobs:
             echo "RELEASE_KEY_ALIAS=${KEY_ALIAS:-myseehear}" >> $GITHUB_ENV
             echo "RELEASE_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" >> $GITHUB_ENV
           else
-            # Fallback release key (non-debuggable) jika GitHub Secrets belum diatur
             keytool -genkeypair -v -keystore androidApp/keystore/myseehear-release.jks \
               -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 \
-              -alias myseehear -storepass MySeeHear2026! -keypass MySeeHear2026! \
+              -alias myseehear -storepass "MySeeHear2026!" -keypass "MySeeHear2026!" \
               -dname "CN=My SeeHear OSIS, OU=OSIS SMA, O=My SeeHear, L=Indonesia, C=ID"
             echo "RELEASE_STORE_PASSWORD=MySeeHear2026!" >> $GITHUB_ENV
             echo "RELEASE_KEY_ALIAS=myseehear" >> $GITHUB_ENV
@@ -68,6 +78,6 @@ jobs:
           name: "My SeeHear ${{ github.event.inputs.tag || github.ref_name }}"
           body: |
             Rilis resmi **My SeeHear** (Signed Release APK, non-debuggable, Play Protect friendly) untuk perangkat Android.
-            Unduh hanya melalui **Portal QR Code My SeeHear** (Vercel) menggunakan Kode Sesi Rapat dari Pimpinan Rapat.
+            Unduh melalui **Portal QR Code My SeeHear** (Vercel).
           files: |
             MySeeHear-Android.apk
