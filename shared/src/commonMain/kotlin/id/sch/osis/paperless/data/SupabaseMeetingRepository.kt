@@ -14,6 +14,7 @@ import id.sch.osis.paperless.protocol.NoticeLevel
 import id.sch.osis.paperless.protocol.OsisJson
 import id.sch.osis.paperless.protocol.ServerEvent
 import id.sch.osis.paperless.protocol.isFor
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -115,10 +116,21 @@ class SupabaseMeetingRepository(private val scope: CoroutineScope) : MeetingRepo
 
     private fun baseUrl(): String = SupabaseConfig.URL.trimEnd('/')
 
+    private fun HttpRequestBuilder.applySupabaseHeaders() {
+        header("apikey", SupabaseConfig.ANON_KEY)
+        // Publishable key baru (sb_publishable_...) hanya memakai header apikey;
+        // legacy anon JWT (eyJ...) juga menerima Authorization: Bearer.
+        if (SupabaseConfig.ANON_KEY.startsWith("eyJ")) {
+            header(HttpHeaders.Authorization, "Bearer ${SupabaseConfig.ANON_KEY}")
+        }
+    }
+
     private suspend fun fetchUsers(): List<UserAccount> {
         val resp = client.get("${baseUrl()}/rest/v1/app_users?select=*") {
-            header("apikey", SupabaseConfig.ANON_KEY)
-            header(HttpHeaders.Authorization, "Bearer ${SupabaseConfig.ANON_KEY}")
+            applySupabaseHeaders()
+        }
+        if (resp.status.value == 404) {
+            error("Tabel database Supabase belum dibuat. Jalankan script supabase/schema.sql di Supabase SQL Editor terlebih dahulu.")
         }
         if (!resp.status.isSuccess()) error("Gagal memuat akun dari Supabase (HTTP ${resp.status.value}).")
         return OsisJson.decodeFromString<List<SupabaseUserRow>>(resp.bodyAsText()).map { it.toUserAccount() }
@@ -126,8 +138,7 @@ class SupabaseMeetingRepository(private val scope: CoroutineScope) : MeetingRepo
 
     private suspend fun fetchRoomState(): RoomState? {
         val resp = client.get("${baseUrl()}/rest/v1/room_state_store?id=eq.main&select=*") {
-            header("apikey", SupabaseConfig.ANON_KEY)
-            header(HttpHeaders.Authorization, "Bearer ${SupabaseConfig.ANON_KEY}")
+            applySupabaseHeaders()
         }
         if (!resp.status.isSuccess()) return null
         val rows = OsisJson.decodeFromString<List<SupabaseRoomRow>>(resp.bodyAsText())
@@ -137,8 +148,7 @@ class SupabaseMeetingRepository(private val scope: CoroutineScope) : MeetingRepo
     private suspend fun pushRoomState(state: RoomState) {
         val row = SupabaseRoomRow(id = "main", stateJson = state, revision = state.revision)
         client.post("${baseUrl()}/rest/v1/room_state_store?on_conflict=id") {
-            header("apikey", SupabaseConfig.ANON_KEY)
-            header(HttpHeaders.Authorization, "Bearer ${SupabaseConfig.ANON_KEY}")
+            applySupabaseHeaders()
             header("Prefer", "resolution=merge-duplicates,return=minimal")
             contentType(ContentType.Application.Json)
             setBody(OsisJson.encodeToString(row))
@@ -149,15 +159,13 @@ class SupabaseMeetingRepository(private val scope: CoroutineScope) : MeetingRepo
     private suspend fun syncUsersToSupabase(accounts: List<UserAccount>, deletedUserId: String? = null) {
         if (deletedUserId != null) {
             client.delete("${baseUrl()}/rest/v1/app_users?id=eq.$deletedUserId") {
-                header("apikey", SupabaseConfig.ANON_KEY)
-                header(HttpHeaders.Authorization, "Bearer ${SupabaseConfig.ANON_KEY}")
+                applySupabaseHeaders()
             }
             return
         }
         val rows = accounts.map { it.toRow() }
         client.post("${baseUrl()}/rest/v1/app_users?on_conflict=id") {
-            header("apikey", SupabaseConfig.ANON_KEY)
-            header(HttpHeaders.Authorization, "Bearer ${SupabaseConfig.ANON_KEY}")
+            applySupabaseHeaders()
             header("Prefer", "resolution=merge-duplicates,return=minimal")
             contentType(ContentType.Application.Json)
             setBody(OsisJson.encodeToString(rows))
