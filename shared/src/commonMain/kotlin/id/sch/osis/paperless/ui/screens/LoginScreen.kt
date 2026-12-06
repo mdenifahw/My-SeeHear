@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Wifi
@@ -31,9 +30,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,88 +42,86 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import id.sch.osis.paperless.resources.Res
-import id.sch.osis.paperless.resources.logo15
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.sch.osis.paperless.app.AppController
 import id.sch.osis.paperless.app.AppUiState
+import id.sch.osis.paperless.resources.Res
+import id.sch.osis.paperless.resources.logo15
 import id.sch.osis.paperless.ui.components.OsisCard
 import id.sch.osis.paperless.ui.theme.OsisColors
+import org.jetbrains.compose.resources.painterResource
 
-private data class QuickDemoAccount(val label: String, val username: String, val roleHint: String)
-
-private val quickAccounts = listOf(
-    QuickDemoAccount("Ketua Umum", "ketum", "Pimpinan"),
-    QuickDemoAccount("Ketua 1", "ketua1", "Pimpinan"),
-    QuickDemoAccount("Sekretaris", "sekretaris", "Pimpinan"),
-    QuickDemoAccount("Sekbid 4", "sekbid4", "Peserta"),
-    QuickDemoAccount("OSIS Fraksi 1", "fraksi1a", "Peserta"),
-    QuickDemoAccount("OSIS Fraksi 3", "fraksi3a", "Peserta"),
-    QuickDemoAccount("Ekskul Basket", "basket", "Peserta"),
-    QuickDemoAccount("Anggota MPK", "mpk1", "Peserta"),
-)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LoginScreen(ui: AppUiState, controller: AppController) {
-    var username by remember { mutableStateOf("ketum") }
-    var pin by remember { mutableStateOf("1234") }
+    var username by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFFE7F0FF), OsisColors.Background, OsisColors.Background),
-                ),
-            ),
+            .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter,
     ) {
+        // Toggle Light / Dark mode pojok kanan atas
+        IconButton(
+            onClick = controller::toggleDarkMode,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp),
+        ) {
+            Icon(
+                if (ui.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                contentDescription = "Ganti tema",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         Column(
             modifier = Modifier
-                .widthIn(max = 460.dp)
+                .widthIn(max = 440.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 28.dp),
+                .padding(horizontal = 22.dp, vertical = 44.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Identitas visual OSIS 15 / My SeeHear
+            Spacer(Modifier.height(12.dp))
             Image(
                 painter = painterResource(Res.drawable.logo15),
-                contentDescription = "Logo My SeeHear OSIS15",
+                contentDescription = "Logo My SeeHear OSIS 15",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(20.dp)),
+                    .size(84.dp)
+                    .clip(RoundedCornerShape(24.dp)),
             )
-            Spacer(Modifier.height(14.dp))
-            Text("My SeeHear", style = MaterialTheme.typography.headlineMedium, color = OsisColors.TextPrimary)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "My SeeHear",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
             Spacer(Modifier.height(4.dp))
             Text(
-                "Rapat Paperless & Mode Fokus OSIS · MPK SMA",
+                "Rapat Paperless & Mode Fokus OSIS · MPK",
                 style = MaterialTheme.typography.bodySmall,
-                color = OsisColors.TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(28.dp))
 
-            OsisCard(modifier = Modifier.fillMaxWidth(), padding = 18.dp) {
-                // Mode koneksi: Demo (offline 1 perangkat) vs Server Wi-Fi / LAN
+            OsisCard(modifier = Modifier.fillMaxWidth(), padding = 20.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     FilterChip(
                         selected = ui.demoMode,
                         onClick = { controller.setDemoMode(true) },
-                        label = { Text("Mode Demo") },
+                        label = { Text("Mode Lokal") },
                         modifier = Modifier.weight(1f),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = OsisColors.PrimarySoft,
-                            selectedLabelColor = OsisColors.PrimaryDark,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.primary,
                         ),
                     )
                     FilterChip(
@@ -133,12 +130,12 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
                         label = { Text("Server Rapat") },
                         modifier = Modifier.weight(1f),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = OsisColors.PrimarySoft,
-                            selectedLabelColor = OsisColors.PrimaryDark,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.primary,
                         ),
                     )
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
 
                 if (!ui.demoMode) {
                     OutlinedTextField(
@@ -149,52 +146,47 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
                         leadingIcon = { Icon(Icons.Rounded.Wifi, null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                     )
-                    Spacer(Modifier.height(10.dp))
-                } else {
-                    Text(
-                        "Mode Demo menjalankan server lokal & peserta simulasi langsung di perangkat ini (PIN default: 1234).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OsisColors.TextSecondary,
-                    )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                 }
 
                 OutlinedTextField(
                     value = username,
-                    onValueChange = { username = it },
+                    onValueChange = { username = it.trim() },
                     label = { Text("Username") },
+                    placeholder = { Text("ketum") },
                     leadingIcon = { Icon(Icons.Rounded.Person, null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { if (it.length <= 6) pin = it.filter(Char::isDigit) },
                     label = { Text("PIN (4–6 digit)") },
+                    placeholder = { Text("••••") },
                     leadingIcon = { Icon(Icons.Rounded.Lock, null) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                 )
 
                 if (ui.loginError != null) {
                     Spacer(Modifier.height(10.dp))
-                    Text(ui.loginError, style = MaterialTheme.typography.bodySmall, color = OsisColors.DangerDark)
+                    Text(ui.loginError, style = MaterialTheme.typography.bodySmall, color = OsisColors.Danger)
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(20.dp))
                 Button(
                     onClick = { controller.login(username, pin) },
                     enabled = !ui.isLoggingIn && username.isNotBlank() && pin.length >= 4,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = OsisColors.PrimaryDark),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 ) {
                     if (ui.isLoggingIn) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
@@ -207,33 +199,12 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
             }
 
             Spacer(Modifier.height(18.dp))
-
-            // Pintasan akun demo untuk pengujian cepat peran Pimpinan & Peserta
-            OsisCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp) {
-                Text("Pintasan Uji Peran (PIN: 1234)", style = MaterialTheme.typography.titleSmall, color = OsisColors.TextPrimary)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Pilih salah satu akun untuk mencoba antarmuka Pimpinan Rapat atau Peserta Rapat.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OsisColors.TextSecondary,
-                )
-                Spacer(Modifier.height(10.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    quickAccounts.forEach { acc ->
-                        SuggestionChip(
-                            onClick = {
-                                username = acc.username
-                                pin = "1234"
-                                controller.login(acc.username, "1234")
-                            },
-                            label = { Text("${acc.label} (${acc.roleHint})", style = MaterialTheme.typography.labelMedium) },
-                        )
-                    }
-                }
-            }
+            Text(
+                "Akun Admin awal: username ketum • PIN 1234\nTambahkan anggota & pimpinan rapat lainnya di menu Profil.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

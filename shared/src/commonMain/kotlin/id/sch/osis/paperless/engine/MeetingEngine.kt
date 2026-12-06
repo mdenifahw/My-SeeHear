@@ -466,16 +466,20 @@ class MeetingEngine(
         val username = input.username.trim().lowercase()
         if (input.name.isBlank()) return "Nama wajib diisi."
         if (!Regex("^[a-z0-9._]{3,24}$").matches(username)) return "Username 3–24 karakter (huruf kecil, angka, titik, garis bawah)."
-        if (input.category == OrgCategory.PIMPINAN) return "Akun pimpinan tidak dapat dibuat dari panel ini."
+        if (input.category == OrgCategory.PIMPINAN && !Permissions.canEnd(actor)) return "Hanya Ketua Umum yang dapat menambahkan akun Pimpinan."
         val existing = input.id?.let { accounts[it] }
         if (accounts.values.any { it.profile.username == username && it.profile.id != existing?.profile?.id }) return "Username sudah dipakai."
         val pin = input.pin.trim()
         if (existing == null && !Regex("^\\d{4,6}$").matches(pin)) return "PIN wajib 4–6 digit angka."
         if (existing != null && pin.isNotEmpty() && !Regex("^\\d{4,6}$").matches(pin)) return "PIN wajib 4–6 digit angka."
+        val isLeaderAcc = input.category == OrgCategory.PIMPINAN
+        val pos = if (isLeaderAcc) (input.leaderPosition ?: id.sch.osis.paperless.domain.LeaderPosition.SEKRETARIS) else null
         val profile = UserProfile(
             id = existing?.profile?.id ?: Ids.newId("u"), username = username, name = input.name.trim(),
-            kelas = input.kelas.trim(), jabatan = input.jabatan.trim().ifBlank { "Peserta Rapat" },
-            role = UserRole.PARTICIPANT, category = input.category, unit = input.unit.trim().ifBlank { input.category.shortLabel },
+            kelas = input.kelas.trim(), jabatan = input.jabatan.trim().ifBlank { pos?.label ?: "Peserta Rapat" },
+            role = if (isLeaderAcc) UserRole.LEADER else UserRole.PARTICIPANT,
+            leaderPosition = pos,
+            category = input.category, unit = input.unit.trim().ifBlank { input.category.shortLabel },
             roomAccess = input.roomAccess,
         )
         accounts[profile.id] = UserAccount(profile, if (pin.isEmpty()) existing!!.pin else pin)

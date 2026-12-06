@@ -82,6 +82,7 @@ data class AppUiState(
     /** Pesan umpan balik singkat. */
     val banner: BannerNotice? = null,
     val isBusy: Boolean = false,
+    val darkMode: Boolean = false,
 ) {
     val isLockedForMe: Boolean
         get() {
@@ -162,6 +163,7 @@ class AppController(
 
     fun setDemoMode(demo: Boolean) = _ui.update { it.copy(demoMode = demo, loginError = null) }
     fun setServerUrl(url: String) = _ui.update { it.copy(serverUrl = url, loginError = null) }
+    fun toggleDarkMode() = _ui.update { it.copy(darkMode = !it.darkMode) }
 
     fun login(username: String, pin: String) {
         if (_ui.value.isLoggingIn) return

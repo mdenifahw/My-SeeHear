@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
-  <title>My SeeHear — Aplikasi Rapat Paperless OSIS 15</title>
+  <title>My SeeHear — Portal Resmi OSIS &amp; MPK SMA Negeri 15</title>
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,83 +12,248 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <main class="canvas">
-    <section class="app-frame" aria-label="Portal Instalasi My SeeHear">
-      <!-- Top Greeting Header (spans full width on Desktop & Mobile) -->
-      <header class="top-bar">
-        <div>
-          <p class="greeting" id="greeting-text">Selamat datang</p>
-          <p class="date-label" id="today-date">My SeeHear • OSIS 15</p>
+  <!-- Navbar Organisasi (ala referensi website institusi) -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#beranda" class="brand">
+        <img src="/logo15.png" alt="Logo OSIS 15" width="42" height="42" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">MY SEEHEAR</span>
+          <span class="brand-sub">OSIS &amp; MPK SMA NEGERI 15</span>
         </div>
-        <div class="badge-chip">
-          <img src="/logo15.png" alt="" width="22" height="22" class="chip-icon" />
-          <span>OSIS 15</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#beranda" class="nav-link active">Beranda</a>
+        <a href="#fitur" class="nav-link">Fitur</a>
+        <a href="#unduh-qr" class="nav-link">Unduh QR</a>
+        <a href="#tentang" class="nav-link">Tentang</a>
+      </nav>
+
+      <a href="#unduh-qr" class="btn-navy nav-cta">Unduh Aplikasi</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 01. Hero Section dengan Foto BPH_OSIS.jpeg -->
+    <section id="beranda" class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">PORTAL RESMI RAPAT PAPERLESS OSIS 15</span>
+          <h1>
+            Rapat Paperless, Cerdas, <span class="gold">Fokus</span>, dan Modern.
+          </h1>
+          <p class="hero-desc">
+            <strong>My SeeHear</strong> adalah aplikasi rapat digital resmi untuk pengurus OSIS &amp; MPK.
+            Menghemat kertas saat pembahasan laporan sekaligus menjaga fokus penuh seluruh peserta rapat.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#unduh-qr" class="btn-navy">Pindai QR Unduh</a>
+            <a href="#fitur" class="btn-gold-outline">Pelajari Fitur</a>
+          </div>
+
+          <div class="trust-strip">
+            <div class="trust-item">
+              <span class="trust-icon" aria-hidden="true">📄</span>
+              <span>100% Paperless</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon" aria-hidden="true">🔒</span>
+              <span>Mode Fokus Rapat</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon" aria-hidden="true">✨</span>
+              <span>Sorotan Real-Time</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon" aria-hidden="true">🏛️</span>
+              <span>Resmi OSIS 15</span>
+            </div>
+          </div>
         </div>
-      </header>
 
-      <!-- Adaptive 2-Column Content (1 col Mobile, 2 col Desktop/Tablet) -->
-      <div class="content-grid">
-        <!-- Left Column: Hero Stage + App Description -->
-        <div class="left-col">
-          <div class="hero-stage">
-            <span class="sparkle s1" aria-hidden="true">✦</span>
-            <span class="sparkle s2" aria-hidden="true">✦</span>
-            <span class="sparkle s3" aria-hidden="true">✧</span>
-
-            <div class="speech-bubble">
-              Siap rapat tanpa kertas?<br />
-              Pindai QR untuk memasang <strong>My SeeHear</strong>!
-            </div>
-
-            <div class="logo-halo">
-              <img src="/logo15.png" alt="Logo My SeeHear OSIS 15" width="116" height="116" class="hero-logo" />
-            </div>
-
-            <div class="mini-stats">
-              <div class="stat-pill">
-                <span class="stat-label">📄 Paperless</span>
-                <strong class="stat-value">100% Digital</strong>
-              </div>
-              <div class="stat-pill">
-                <span class="stat-label">🎯 Fokus Rapat</span>
-                <strong class="stat-value">OSIS · MPK</strong>
+        <div class="hero-media">
+          <div class="photo-frame">
+            <img src="/bph-osis.jpeg" alt="Badan Pengurus Harian OSIS 15" class="bph-photo" />
+            <div class="photo-caption">
+              <img src="/logo15.png" alt="" width="28" height="28" class="caption-logo" />
+              <div>
+                <strong>BPH OSIS SMA Negeri 15</strong>
+                <span>Pengurus Inti &amp; Penyelenggara Rapat Digital</span>
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <div class="intro-copy">
-            <h1>My SeeHear</h1>
-            <p>
-              Aplikasi rapat paperless untuk pengurus OSIS &amp; MPK. Baca laporan PDF/Word bersama,
-              sorot poin revisi secara langsung, dan jaga fokus penuh selama rapat berlangsung.
+    <!-- 02. Fitur Unggulan (4-card grid ala referensi) -->
+    <section id="fitur" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-badge"><span>02</span> FITUR UNGGULAN</div>
+            <h2>Solusi Modern untuk Mendukung Rapat Organisasi</h2>
+            <p class="section-sub">
+              Dirancang khusus untuk kebutuhan rapat pleno, pembahasan LPJ Sekbid, Fraksi OSIS, Ekstrakurikuler, dan pengawasan MPK.
+            </p>
+          </div>
+          <a href="#unduh-qr" class="btn-navy-sm">Pasang Sekarang →</a>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="f-icon blue" aria-hidden="true">📑</div>
+            <h3>Penampil PDF &amp; Word</h3>
+            <p>Unggah laporan format PDF atau Microsoft Word (.docx) dengan sinkronisasi halaman mengikuti Pimpinan Rapat.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="f-icon navy" aria-hidden="true">🛡️</div>
+            <h3>Mode Fokus Terkunci</h3>
+            <p>Menjaga perhatian penuh peserta selama rapat berlangsung dengan sistem permintaan izin keluar sementara.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="f-icon gold" aria-hidden="true">💬</div>
+            <h3>Sorotan &amp; Diskusi</h3>
+            <p>Blok kalimat penting di dokumen untuk langsung dikirim sebagai kartu kutipan ke Ruang Diskusi rapat.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="f-icon green" aria-hidden="true">📋</div>
+            <h3>Notulensi &amp; Kehadiran</h3>
+            <p>Pantau kehadiran tiap divisi secara real-time, tandai poin revisi laporan, dan ekspor notulensi ke PDF.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. Unduh Aplikasi Resmi — 1 Universal QR Code -->
+    <section id="unduh-qr" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-badge"><span>03</span> UNDUH APLIKASI RESMI</div>
+            <h2>Pindai QR Code untuk Memasang My SeeHear</h2>
+            <p class="section-sub">
+              Satu QR Code universal berlaku untuk seluruh perangkat Android tanpa perlu memasukkan kode sesi di website.
             </p>
           </div>
         </div>
 
-        <!-- Right Column: Universal QR Code Card -->
-        <div class="qr-card" aria-live="polite">
-          <div class="qr-header">
-            <span class="qr-title">Pasang di HP Android</span>
-            <span class="qr-tag">1 QR untuk Semua</span>
+        <div class="qr-showcase">
+          <div class="qr-panel">
+            <span class="qr-pill">1 QR Universal • Semua Perangkat Android</span>
+            <div class="qr-box" id="universal-qr-box" aria-label="QR Code Instalasi My SeeHear">
+              <div class="qr-loading">Memuat QR Code…</div>
+            </div>
+            <p class="qr-note">Arahkan kamera HP Android / Google Lens ke QR Code di atas</p>
           </div>
 
-          <div class="qr-box" id="universal-qr-box" aria-label="QR Code Instalasi My SeeHear">
-            <div class="qr-loading">Memuat QR Code…</div>
-          </div>
+          <div class="qr-guide">
+            <h3>Panduan Instalasi Cepat</h3>
+            <ol class="guide-steps">
+              <li>
+                <strong>Pindai QR Code</strong>
+                <span>Gunakan kamera bawaan HP Android atau Google Lens untuk memindai QR di samping.</span>
+              </li>
+              <li>
+                <strong>Unduh &amp; Pasang APK</strong>
+                <span>Browser akan otomatis mengunduh <code>MySeeHear-Android.apk</code> (Signed Release APK). Buka file lalu pilih <em>Instal</em>.</span>
+              </li>
+              <li>
+                <strong>Masuk &amp; Atur Anggota</strong>
+                <span>Buka aplikasi <strong>My SeeHear</strong>, masuk sebagai Pimpinan/Peserta, dan kelola seluruh anggota serta sesi rapat langsung di dalam aplikasi.</span>
+              </li>
+            </ol>
 
-          <div class="cta-pill" role="note">
-            Pindai QR dengan Kamera HP Android
+            <div class="meta-chips">
+              <span>Android 7.0+</span>
+              <span>Mode Terang &amp; Gelap</span>
+              <span>Gratis &amp; Bebas Kertas</span>
+            </div>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <ol class="step-list">
-            <li>Arahkan kamera HP / Google Lens ke QR Code ini.</li>
-            <li>Unduh file <strong>MySeeHear-Android.apk</strong> dan buka untuk memasang.</li>
-            <li>Masuk menggunakan akun OSIS / MPK langsung di dalam aplikasi.</li>
-          </ol>
+    <!-- 04. Banner Navy Organisasi (ala referensi bagian bawah) -->
+    <section id="tentang" class="navy-banner">
+      <div class="container banner-grid">
+        <div>
+          <div class="banner-badge"><span>04</span> VISI DIGITAL OSIS 15</div>
+          <h2>Bersama My SeeHear, Wujudkan Rapat Lebih Efisien</h2>
+          <p>
+            Transformasi digital organisasi siswa dimulai dari langkah sederhana: mengurangi limbah kertas rapat dan meningkatkan kualitas diskusi bersama.
+          </p>
+          <a href="#unduh-qr" class="btn-gold">Pindai QR Sekarang →</a>
+        </div>
+
+        <div class="banner-stats">
+          <div class="b-stat">
+            <strong>0</strong>
+            <span>Lembar Kertas</span>
+          </div>
+          <div class="b-stat">
+            <strong>5</strong>
+            <span>Modul Rapat</span>
+          </div>
+          <div class="b-stat">
+            <strong>100%</strong>
+            <span>Mode Fokus</span>
+          </div>
+          <div class="b-stat">
+            <strong>OSIS 15</strong>
+            <span>&amp; MPK</span>
+          </div>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- Footer Institusi -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <img src="/logo15.png" alt="Logo OSIS 15" width="38" height="38" class="brand-logo" />
+          <div class="brand-text">
+            <span class="brand-name">MY SEEHEAR</span>
+            <span class="brand-sub">OSIS &amp; MPK SMA NEGERI 15</span>
+          </div>
+        </div>
+        <p>
+          Platform rapat paperless resmi untuk mendukung transparansi, efisiensi, dan budaya diskusi fokus di lingkungan organisasi siswa.
+        </p>
+      </div>
+
+      <div>
+        <h4>Navigasi</h4>
+        <ul>
+          <li><a href="#beranda">Beranda</a></li>
+          <li><a href="#fitur">Fitur Unggulan</a></li>
+          <li><a href="#unduh-qr">Unduh QR Code</a></li>
+          <li><a href="#tentang">Tentang Kami</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Kategori Pengguna</h4>
+        <ul>
+          <li>Pimpinan Rapat (BPH OSIS)</li>
+          <li>Seksi Bidang 1 – 7</li>
+          <li>Anggota OSIS Fraksi 1 &amp; 3</li>
+          <li>Ekstrakurikuler &amp; MPK</li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 My SeeHear — OSIS &amp; MPK SMA Negeri 15.</span>
+      <span>Distribusi Resmi Melalui QR Code</span>
+    </div>
+  </footer>
 
   <script type="module" src="/app.js"></script>
 </body>

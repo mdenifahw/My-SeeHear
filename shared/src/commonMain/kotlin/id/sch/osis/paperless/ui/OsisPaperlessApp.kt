@@ -1,29 +1,29 @@
 package id.sch.osis.paperless.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LockPerson
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -39,7 +39,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -51,7 +50,6 @@ import id.sch.osis.paperless.app.AppTab
 import id.sch.osis.paperless.domain.UnlockStatus
 import id.sch.osis.paperless.protocol.NoticeLevel
 import id.sch.osis.paperless.ui.components.IncomingNotificationBanner
-import id.sch.osis.paperless.ui.components.StatusPill
 import id.sch.osis.paperless.ui.screens.AccessControlScreen
 import id.sch.osis.paperless.ui.screens.AttendanceScreen
 import id.sch.osis.paperless.ui.screens.DiscussionScreen
@@ -64,8 +62,9 @@ import id.sch.osis.paperless.ui.theme.OsisPaperlessTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OsisPaperlessApp(controller: AppController) {
-    OsisPaperlessTheme {
-        val ui by controller.ui.collectAsState()
+    val ui by controller.ui.collectAsState()
+
+    OsisPaperlessTheme(darkTheme = ui.darkMode) {
         val user = ui.user
 
         if (user == null || ui.room == null) {
@@ -77,44 +76,48 @@ fun OsisPaperlessApp(controller: AppController) {
             ui.room!!.unlockRequests.count { it.status == UnlockStatus.PENDING }
         } else 0
 
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().background(OsisColors.Background)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             val useRail = maxWidth >= 720.dp
 
             Scaffold(
-                containerColor = OsisColors.Background,
+                containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = OsisColors.Surface),
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        ),
                         title = {
                             Column {
                                 Text(
                                     "My SeeHear",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = OsisColors.PrimaryDark,
+                                    color = MaterialTheme.colorScheme.onBackground,
                                 )
                                 Text(
                                     "${user.name} • ${user.orgLabel}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = OsisColors.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         },
                         actions = {
-                            StatusPill(
-                                text = ui.connection.label,
-                                bgColor = OsisColors.PrimarySoft,
-                                fgColor = OsisColors.PrimaryDark,
-                                modifier = Modifier.padding(end = 12.dp),
-                            )
+                            IconButton(onClick = controller::toggleDarkMode) {
+                                Icon(
+                                    if (ui.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                    contentDescription = "Ganti Tema",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         },
                     )
                 },
                 bottomBar = {
                     if (!useRail) {
-                        NavigationBar(containerColor = OsisColors.Surface, tonalElevation = 0.dp) {
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                             AppTab.entries.forEach { tab ->
                                 val label = if (user.isLeader) tab.leaderLabel else tab.participantLabel
                                 val badgeCount = if (tab == AppTab.ACCESS) pendingUnlockCount else 0
@@ -124,11 +127,11 @@ fun OsisPaperlessApp(controller: AppController) {
                                     icon = { TabIcon(tab, badgeCount) },
                                     label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = OsisColors.PrimaryDark,
-                                        selectedTextColor = OsisColors.PrimaryDark,
-                                        indicatorColor = OsisColors.PrimarySoft,
-                                        unselectedIconColor = OsisColors.TextSecondary,
-                                        unselectedTextColor = OsisColors.TextSecondary,
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     ),
                                 )
                             }
@@ -138,7 +141,7 @@ fun OsisPaperlessApp(controller: AppController) {
             ) { innerPadding ->
                 Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     if (useRail) {
-                        NavigationRail(containerColor = OsisColors.Surface, modifier = Modifier.fillMaxHeight()) {
+                        NavigationRail(containerColor = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxHeight()) {
                             AppTab.entries.forEach { tab ->
                                 val label = if (user.isLeader) tab.leaderLabel else tab.participantLabel
                                 val badgeCount = if (tab == AppTab.ACCESS) pendingUnlockCount else 0
@@ -148,9 +151,9 @@ fun OsisPaperlessApp(controller: AppController) {
                                     icon = { TabIcon(tab, badgeCount) },
                                     label = { Text(label, maxLines = 1) },
                                     colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = OsisColors.PrimaryDark,
-                                        selectedTextColor = OsisColors.PrimaryDark,
-                                        indicatorColor = OsisColors.PrimarySoft,
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                     ),
                                 )
                             }
@@ -158,12 +161,10 @@ fun OsisPaperlessApp(controller: AppController) {
                     }
 
                     Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        // Banner notifikasi masuk aman (baca-saja saat Mode Fokus aktif)
                         ui.latestNotificationBanner?.let { notif ->
                             IncomingNotificationBanner(notif, onDismiss = controller::dismissNotificationBanner)
                         }
 
-                        // Banner umpan balik singkat
                         ui.banner?.let { b ->
                             val (bg, fg) = when (b.level) {
                                 NoticeLevel.SUCCESS -> OsisColors.SuccessSoft to OsisColors.SuccessDark
@@ -173,15 +174,15 @@ fun OsisPaperlessApp(controller: AppController) {
                             }
                             Surface(
                                 onClick = controller::dismissBanner,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
                                 color = bg,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(12.dp),
                             ) {
                                 Text(
                                     b.message,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = fg,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                 )
                             }
                         }

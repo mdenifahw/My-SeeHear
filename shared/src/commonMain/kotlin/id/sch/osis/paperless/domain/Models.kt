@@ -60,7 +60,7 @@ data class UserProfile(
 @Serializable
 data class UserAccount(val profile: UserProfile, val pin: String)
 
-/** Input formulir / impor CSV untuk mendaftarkan akun peserta. */
+/** Input formulir / impor CSV untuk mendaftarkan akun anggota rapat (Peserta maupun Pimpinan). */
 @Serializable
 data class AccountInput(
     val name: String,
@@ -72,6 +72,7 @@ data class AccountInput(
     val pin: String = "",
     val id: String? = null,
     val roomAccess: Boolean = true,
+    val leaderPosition: LeaderPosition? = null,
 )
 
 // ───────────────────────────── Sesi Rapat ─────────────────────────────

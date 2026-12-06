@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +27,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Highlight
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Sync
@@ -43,7 +42,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,11 +72,12 @@ import id.sch.osis.paperless.domain.SessionStatus
 import id.sch.osis.paperless.domain.UserRole
 import id.sch.osis.paperless.ui.components.EmptyPlaceholder
 import id.sch.osis.paperless.ui.components.FocusModeBanner
+import id.sch.osis.paperless.ui.components.HeroGradientCard
 import id.sch.osis.paperless.ui.components.OsisCard
+import id.sch.osis.paperless.ui.components.QuickActionTile
 import id.sch.osis.paperless.ui.components.StatusPill
 import id.sch.osis.paperless.ui.theme.OsisColors
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
     val room = ui.room ?: return
@@ -98,149 +97,132 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
 
     val listState = rememberLazyListState()
 
-    // Lompat ke blok kalimat tertentu saat datang dari Ruang Diskusi.
     LaunchedEffect(ui.focusedAnchor) {
         val anchor = ui.focusedAnchor ?: return@LaunchedEffect
         val idx = page?.blocks?.indexOfFirst { it.id == anchor.blockId } ?: -1
         if (idx >= 0) {
-            listState.animateScrollToItem(idx + 2)
+            listState.animateScrollToItem(idx + 3)
         }
     }
 
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Banner Status Rapat & Mode Fokus
-        item(key = "banner") {
-            FocusModeBanner(
-                sessionStatus = room.session.status,
-                isLeader = user.isLeader,
-                isLockedForMe = ui.isLockedForMe,
-                remainingUnlockMillis = ui.activeUnlockGrant?.expiresAt?.let { (it - ui.now).coerceAtLeast(0) },
-                remainingBreakMillis = room.session.breakUntil?.let { (it - ui.now).coerceAtLeast(0) },
-            )
-        }
-
-        // Kontrol Sesi (Khusus Pimpinan Rapat) atau Info Ringkas (Peserta)
-        item(key = "controls") {
-            OsisCard(modifier = Modifier.fillMaxWidth()) {
+        // Kartu Utama Gradien Royal Blue (ala referensi UI/UX)
+        item(key = "hero") {
+            HeroGradientCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(room.session.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            "Kode Sesi: ${room.session.code}  •  ${doc?.fileName ?: "Belum ada dokumen"}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OsisColors.TextSecondary,
-                        )
-                    }
+                    Text(
+                        "Kode Sesi • ${room.session.code}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
                     StatusPill(
                         text = room.session.status.label,
-                        bgColor = when (room.session.status) {
-                            SessionStatus.LIVE -> OsisColors.DangerSoft
-                            SessionStatus.BREAK -> OsisColors.WarningSoft
-                            SessionStatus.ENDED -> OsisColors.SuccessSoft
-                            SessionStatus.PREPARING -> OsisColors.PrimarySoft
-                        },
-                        fgColor = when (room.session.status) {
-                            SessionStatus.LIVE -> OsisColors.DangerDark
-                            SessionStatus.BREAK -> OsisColors.WarningDark
-                            SessionStatus.ENDED -> OsisColors.SuccessDark
-                            SessionStatus.PREPARING -> OsisColors.PrimaryDark
-                        },
+                        bgColor = Color.White.copy(alpha = 0.22f),
+                        fgColor = Color.White,
                     )
                 }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    room.session.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    doc?.let { "${it.fileName} • ${it.pageCount} halaman" } ?: "Belum ada dokumen laporan dilampirkan",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.88f),
+                )
+            }
+        }
 
-                if (user.isLeader) {
-                    Spacer(Modifier.height(12.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+        // Baris Aksi Cepat 4 Kolom (Khusus Pimpinan Rapat — ala baris Featured referensi)
+        if (user.isLeader) {
+            item(key = "quick_actions") {
+                OsisCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        if (Permissions.canUpload(user)) {
-                            FilledTonalButton(
-                                onClick = controller::pickAndUploadDocument,
-                                enabled = !ui.isBusy && room.session.status != SessionStatus.LIVE,
-                                shape = RoundedCornerShape(10.dp),
-                            ) {
-                                Icon(Icons.Rounded.UploadFile, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Unggah PDF/Word")
-                            }
-                        }
-                        when (room.session.status) {
-                            SessionStatus.PREPARING -> {
-                                Button(
-                                    onClick = controller::startMeeting,
-                                    enabled = doc != null,
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = OsisColors.PrimaryDark),
-                                ) {
-                                    Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Mulai Rapat")
+                        QuickActionTile(
+                            icon = Icons.Rounded.UploadFile,
+                            label = "Unggah",
+                            enabled = Permissions.canUpload(user) && !ui.isBusy && room.session.status != SessionStatus.LIVE,
+                            onClick = controller::pickAndUploadDocument,
+                            modifier = Modifier.weight(1f),
+                        )
+                        QuickActionTile(
+                            icon = if (room.session.status == SessionStatus.ENDED) Icons.Rounded.Refresh else Icons.Rounded.PlayArrow,
+                            label = when (room.session.status) {
+                                SessionStatus.BREAK -> "Lanjut"
+                                SessionStatus.ENDED -> "Sesi Baru"
+                                else -> "Mulai"
+                            },
+                            enabled = when (room.session.status) {
+                                SessionStatus.PREPARING -> doc != null
+                                SessionStatus.BREAK -> true
+                                SessionStatus.ENDED -> true
+                                SessionStatus.LIVE -> false
+                            },
+                            tint = OsisColors.SuccessDark,
+                            containerColor = OsisColors.SuccessSoft,
+                            onClick = {
+                                when (room.session.status) {
+                                    SessionStatus.BREAK -> controller.resumeMeeting()
+                                    SessionStatus.ENDED -> showNewSessionDialog = true
+                                    else -> controller.startMeeting()
                                 }
-                            }
-                            SessionStatus.LIVE -> {
-                                OutlinedButton(
-                                    onClick = { showBreakDialog = true },
-                                    shape = RoundedCornerShape(10.dp),
-                                ) {
-                                    Icon(Icons.Rounded.Pause, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Jeda / Istirahat")
-                                }
-                                if (Permissions.canEnd(user)) {
-                                    Button(
-                                        onClick = { showEndDialog = true },
-                                        shape = RoundedCornerShape(10.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = OsisColors.Danger),
-                                    ) {
-                                        Icon(Icons.Rounded.Stop, null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Akhiri Rapat")
-                                    }
-                                }
-                            }
-                            SessionStatus.BREAK -> {
-                                Button(
-                                    onClick = controller::resumeMeeting,
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = OsisColors.PrimaryDark),
-                                ) {
-                                    Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Lanjutkan Rapat")
-                                }
-                                if (Permissions.canEnd(user)) {
-                                    OutlinedButton(onClick = { showEndDialog = true }, shape = RoundedCornerShape(10.dp)) {
-                                        Text("Akhiri", color = OsisColors.Danger)
-                                    }
-                                }
-                            }
-                            SessionStatus.ENDED -> {
-                                Button(
-                                    onClick = { showNewSessionDialog = true },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = OsisColors.PrimaryDark),
-                                ) {
-                                    Text("Siapkan Sesi Baru")
-                                }
-                            }
-                        }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        QuickActionTile(
+                            icon = Icons.Rounded.Pause,
+                            label = "Jeda",
+                            enabled = room.session.status == SessionStatus.LIVE,
+                            tint = OsisColors.WarningDark,
+                            containerColor = OsisColors.WarningSoft,
+                            onClick = { showBreakDialog = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                        QuickActionTile(
+                            icon = Icons.Rounded.Stop,
+                            label = "Akhiri",
+                            enabled = Permissions.canEnd(user) && (room.session.status == SessionStatus.LIVE || room.session.status == SessionStatus.BREAK),
+                            tint = OsisColors.DangerDark,
+                            containerColor = OsisColors.DangerSoft,
+                            onClick = { showEndDialog = true },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
         }
 
-        // Toolbar Penampil Dokumen (Navigasi Halaman, Follow Leader, Zoom)
+        // Banner Status Mode Fokus (untuk Peserta atau saat LIVE/BREAK)
+        if (!user.isLeader || room.session.status != SessionStatus.PREPARING) {
+            item(key = "banner") {
+                FocusModeBanner(
+                    sessionStatus = room.session.status,
+                    isLeader = user.isLeader,
+                    isLockedForMe = ui.isLockedForMe,
+                    remainingUnlockMillis = ui.activeUnlockGrant?.expiresAt?.let { (it - ui.now).coerceAtLeast(0) },
+                    remainingBreakMillis = room.session.breakUntil?.let { (it - ui.now).coerceAtLeast(0) },
+                )
+            }
+        }
+
+        // Toolbar Penampil Dokumen
         if (doc != null && page != null) {
             item(key = "doc_toolbar") {
                 OsisCard(modifier = Modifier.fillMaxWidth(), padding = 10.dp) {
@@ -257,7 +239,7 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                             Text(
                                 "Hal. ${ui.viewingPage} / ${doc.pageCount}",
                                 style = MaterialTheme.typography.titleSmall,
-                                color = OsisColors.TextPrimary,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             IconButton(
                                 onClick = { controller.changePage(ui.viewingPage + 1) },
@@ -276,7 +258,7 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                         }
                     }
 
-                    HorizontalDivider(color = OsisColors.Border)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(Modifier.height(6.dp))
 
                     Row(
@@ -290,30 +272,28 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                             leadingIcon = { Icon(Icons.Rounded.Sync, null, modifier = Modifier.size(16.dp)) },
                             label = {
                                 Text(
-                                    if (user.isLeader) "Sinkronkan ke Peserta"
+                                    if (user.isLeader) "Sinkron ke Peserta"
                                     else "Ikuti Pimpinan (Hal. ${room.session.leaderPage})",
                                     style = MaterialTheme.typography.labelMedium,
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = OsisColors.PrimarySoft,
-                                selectedLabelColor = OsisColors.PrimaryDark,
-                                selectedLeadingIconColor = OsisColors.PrimaryDark,
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
                             ),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Rounded.Highlight, null, tint = OsisColors.TextSecondary, modifier = Modifier.size(15.dp))
-                            Text("Ketuk kalimat untuk blok", style = MaterialTheme.typography.labelSmall, color = OsisColors.TextSecondary)
+                            Icon(Icons.Rounded.Highlight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
+                            Text("Ketuk kalimat", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
 
-            // Kertas Dokumen Interaktif
             items(page.blocks, key = { it.id }) { block ->
                 DocumentBlockView(
                     block = block,
-                    pageNumber = page.number,
                     zoom = ui.docZoom,
                     highlights = pageHighlights,
                     focusedAnchor = ui.focusedAnchor,
@@ -326,27 +306,28 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
             }
         } else {
             item(key = "empty_doc") {
-                EmptyPlaceholder(
-                    icon = Icons.Rounded.Description,
-                    title = "Belum Ada Dokumen Laporan",
-                    subtitle = if (user.isLeader) "Unggah file PDF atau Microsoft Word (.docx) untuk memulai pembahasan."
-                    else "Menunggu Pimpinan Rapat melampirkan laporan.",
-                )
+                OsisCard(modifier = Modifier.fillMaxWidth()) {
+                    EmptyPlaceholder(
+                        icon = Icons.Rounded.Description,
+                        title = "Belum Ada Dokumen Rapat",
+                        subtitle = if (user.isLeader) "Ketuk tombol Unggah di atas untuk melampirkan file PDF atau Word (.docx) yang akan dibahas."
+                        else "Menunggu Pimpinan Rapat melampirkan laporan.",
+                    )
+                }
             }
         }
     }
 
-    // Dialog Blok Kalimat (Highlight) → Kirim ke Ruang Diskusi
     selectedAnchor?.let { anchor ->
         AlertDialog(
             onDismissRequest = { selectedAnchor = null },
-            icon = { Icon(Icons.Rounded.Highlight, null, tint = OsisColors.PrimaryDark) },
+            icon = { Icon(Icons.Rounded.Highlight, null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text("Sorot Kalimat (Hal. ${anchor.page})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(
                         color = if (user.isLeader) OsisColors.HighlightLeaderBg else OsisColors.HighlightParticipantBg,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(
                             1.dp,
                             if (user.isLeader) OsisColors.HighlightLeader else OsisColors.HighlightParticipant,
@@ -355,6 +336,7 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                         Text(
                             "\"${anchor.quote}\"",
                             style = MaterialTheme.typography.bodyMedium,
+                            color = OsisColors.TextPrimary,
                             modifier = Modifier.padding(10.dp),
                         )
                     }
@@ -365,7 +347,7 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                         placeholder = { Text("Opsional — ketik tanggapan Anda…") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                     )
                 }
             },
@@ -375,7 +357,7 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                         controller.sendHighlight(anchor, highlightComment)
                         selectedAnchor = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = OsisColors.PrimaryDark),
+                    shape = RoundedCornerShape(12.dp),
                 ) { Text("Kirim ke Diskusi") }
             },
             dismissButton = {
@@ -384,7 +366,6 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
         )
     }
 
-    // Dialog Jeda / Istirahat (Pimpinan)
     if (showBreakDialog) {
         AlertDialog(
             onDismissRequest = { showBreakDialog = false },
@@ -392,7 +373,7 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Kunci perangkat seluruh peserta akan dibuka sementara selama durasi istirahat, lalu aktif kembali secara otomatis.",
+                        "Kunci perangkat peserta akan dibuka sementara selama durasi istirahat, lalu otomatis terkunci kembali.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -410,7 +391,6 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
         )
     }
 
-    // Dialog Konfirmasi Akhiri Rapat
     if (showEndDialog) {
         AlertDialog(
             onDismissRequest = { showEndDialog = false },
@@ -426,7 +406,6 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
         )
     }
 
-    // Dialog Sesi Baru
     if (showNewSessionDialog) {
         AlertDialog(
             onDismissRequest = { showNewSessionDialog = false },
@@ -437,7 +416,7 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                     onValueChange = { newSessionTitle = it },
                     label = { Text("Judul Rapat") },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                 )
             },
             confirmButton = {
@@ -453,7 +432,6 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
 @Composable
 private fun DocumentBlockView(
     block: DocBlock,
-    pageNumber: Int,
     zoom: Float,
     highlights: List<ChatMessage>,
     focusedAnchor: HighlightAnchor?,
@@ -461,9 +439,9 @@ private fun DocumentBlockView(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = OsisColors.Surface,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, OsisColors.Border),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             block.sentences.forEachIndexed { idx, sentence ->
@@ -473,9 +451,9 @@ private fun DocumentBlockView(
                 val hasParticipant = matching.any { it.senderRole == UserRole.PARTICIPANT }
 
                 val bg = when {
-                    isFocused -> OsisColors.Primary.copy(alpha = 0.35f)
-                    hasLeader -> OsisColors.HighlightLeader.copy(alpha = 0.55f)
-                    hasParticipant -> OsisColors.HighlightParticipant.copy(alpha = 0.65f)
+                    isFocused -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                    hasLeader -> OsisColors.HighlightLeader.copy(alpha = 0.45f)
+                    hasParticipant -> OsisColors.HighlightParticipant.copy(alpha = 0.5f)
                     else -> Color.Transparent
                 }
 
@@ -505,14 +483,14 @@ private fun DocumentBlockView(
                             fontSize = (baseSize * zoom).sp,
                             lineHeight = (baseSize * 1.48f * zoom).sp,
                             fontWeight = weight,
-                            color = if (block.kind == BlockKind.TITLE) OsisColors.PrimaryDark else OsisColors.TextPrimary,
+                            color = if (block.kind == BlockKind.TITLE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
                         if (matching.isNotEmpty()) {
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 "${matching.size} sorotan • ${matching.last().senderName}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = OsisColors.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
