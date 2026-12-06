@@ -1,5 +1,6 @@
 package id.sch.osis.paperless.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import id.sch.osis.paperless.resources.Res
+import id.sch.osis.paperless.resources.logo15
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -90,16 +95,15 @@ fun LoginScreen(ui: AppUiState, controller: AppController) {
                 .padding(horizontal = 20.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Identitas visual SMA
-            Box(
+            // Identitas visual OSIS 15 / My SeeHear
+            Image(
+                painter = painterResource(Res.drawable.logo15),
+                contentDescription = "Logo My SeeHear OSIS15",
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(68.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.linearGradient(listOf(OsisColors.Primary, OsisColors.PrimaryDark))),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
-            }
+                    .size(76.dp)
+                    .clip(RoundedCornerShape(20.dp)),
+            )
             Spacer(Modifier.height(14.dp))
             Text("My SeeHear", style = MaterialTheme.typography.headlineMedium, color = OsisColors.TextPrimary)
             Spacer(Modifier.height(4.dp))

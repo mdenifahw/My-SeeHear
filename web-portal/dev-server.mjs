@@ -2,6 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import qrUniversalHandler from "./api/qr-universal.js";
 import qrTokenHandler from "./api/qr-token.js";
 import downloadHandler from "./api/download.js";
 import verifyDesktopHandler from "./api/verify-desktop.js";
@@ -16,6 +17,7 @@ const MIME = {
   ".js": "application/javascript; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".png": "image/png",
 };
 
 function enhanceRes(res) {
@@ -42,6 +44,7 @@ const server = http.createServer(async (req, res) => {
     const chunks = [];
     for await (const c of req) chunks.push(c);
     req.body = Buffer.concat(chunks).toString("utf8");
+    if (url.pathname === "/api/qr-universal") return qrUniversalHandler(req, res);
     if (url.pathname === "/api/qr-token") return qrTokenHandler(req, res);
     if (url.pathname === "/api/download") return downloadHandler(req, res);
     if (url.pathname === "/api/verify-desktop") return verifyDesktopHandler(req, res);
