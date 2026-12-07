@@ -177,6 +177,20 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
                         Spacer(Modifier.width(6.dp))
                         Text("Buat Ruang Rapat", fontWeight = FontWeight.Bold)
                     }
+                } else if (user.isLeader && (room.session.status == SessionStatus.LIVE || room.session.status == SessionStatus.BREAK)) {
+                    Spacer(Modifier.height(14.dp))
+                    Button(
+                        onClick = { controller.setLeaderInLiveView(true) },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = OsisColors.PrimaryDark,
+                        ),
+                    ) {
+                        Icon(Icons.Rounded.MeetingRoom, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Kembali ke Layar Rapat Penuh", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -519,27 +533,52 @@ fun RoomDocumentScreen(ui: AppUiState, controller: AppController) {
             icon = { Icon(Icons.Rounded.MeetingRoom, null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text("Buat Ruang Rapat Baru") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Setelah ruang dibuat, Anda atau Wakil Rapat dapat melampirkan laporan PDF/Word lalu menekan Mulai Rapat.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = newSessionTitle,
                         onValueChange = { newSessionTitle = it },
-                        label = { Text("Judul Ruang Rapat") },
+                        label = { Text("Judul Rapat atau Sidang") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                     )
+                    FilledTonalButton(
+                        onClick = controller::pickAndUploadDocument,
+                        enabled = !ui.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(Icons.Rounded.UploadFile, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(doc?.let { "Ganti Laporan: ${it.fileName}" } ?: "Lampirkan Laporan (Word / PDF)")
+                    }
+                    if (doc != null) {
+                        Text(
+                            "✓ Laporan siap: ${doc.fileName} (${doc.pageCount} halaman). Ruang rapat siap langsung dimulai!",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OsisColors.SuccessDark,
+                        )
+                    } else {
+                        Text(
+                            "Lampirkan file Word (.docx) atau PDF laporan agar langsung tampil penuh saat rapat dimulai.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             },
             confirmButton = {
                 Button(
-                    onClick = { controller.prepareNewSession(newSessionTitle); showNewSessionDialog = false },
+                    onClick = {
+                        if (doc != null) {
+                            controller.createAndStartMeeting(newSessionTitle)
+                        } else {
+                            controller.prepareNewSession(newSessionTitle)
+                        }
+                        showNewSessionDialog = false
+                    },
                     enabled = newSessionTitle.isNotBlank(),
                     shape = RoundedCornerShape(12.dp),
-                ) { Text("Buat Ruang") }
+                ) { Text(if (doc != null) "Buat & Mulai Rapat" else "Buat Ruang") }
             },
             dismissButton = { TextButton(onClick = { showNewSessionDialog = false }) { Text("Batal") } },
         )

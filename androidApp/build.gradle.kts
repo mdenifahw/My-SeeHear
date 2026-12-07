@@ -22,8 +22,8 @@ android {
         applicationId = "id.sch.osis.paperless"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.7"
+        versionCode = 4
+        versionName = "1.0.8"
     }
 
     signingConfigs {

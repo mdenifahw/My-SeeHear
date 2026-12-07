@@ -95,6 +95,12 @@ sealed interface ClientCommand {
 
     @Serializable @SerialName("set_room_access")
     data class SetRoomAccess(val userId: String, val allowed: Boolean) : ClientCommand
+
+    @Serializable @SerialName("toggle_raise_hand")
+    data class ToggleRaiseHand(val page: Int) : ClientCommand
+
+    @Serializable @SerialName("clear_raised_hand")
+    data class ClearRaisedHand(val userId: String) : ClientCommand
 }
 
 @Serializable

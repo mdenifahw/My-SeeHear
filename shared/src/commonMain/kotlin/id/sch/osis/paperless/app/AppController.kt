@@ -45,6 +45,12 @@ enum class ChatFilter(val label: String) {
     REVISIONS("Poin Revisi"),
 }
 
+/** 2 bagian halaman Ruang Rapat Aktif pada Mobile App (Tampilan Laporan vs Kalimat yang Diajukan). */
+enum class LiveRoomSubPage {
+    DOCUMENT,
+    SUBMITTED_SENTENCES,
+}
+
 data class BannerNotice(
     val id: Long,
     val level: NoticeLevel,
@@ -62,14 +68,18 @@ data class AppUiState(
     val demoMode: Boolean = false,
     /** Nomor halaman lokal yang sedang dilihat pengguna. */
     val viewingPage: Int = 1,
-    /** Mode Ikuti Layar Pimpinan (default aktif). */
-    val followLeader: Boolean = true,
+    /** Mode Ikuti Layar Pimpinan (opsional; peserta bebas berpindah halaman sendiri). */
+    val followLeader: Boolean = false,
     /** Zoom teks dokumen (0.85f .. 1.6f). */
     val docZoom: Float = 1.0f,
-    /** Anchor sorotan yang baru saja diklik dari Ruang Diskusi (jump-to-page). */
+    /** Anchor sorotan yang baru saja diklik dari daftar Kalimat yang Diajukan (jump-to-page). */
     val focusedAnchor: HighlightAnchor? = null,
-    /** Filter aktif di Ruang Diskusi. */
+    /** Filter aktif di halaman Pertanyaan. */
     val chatFilter: ChatFilter = ChatFilter.ALL,
+    /** Sub-halaman aktif di dalam Ruang Rapat Mobile (Gambar 1: Laporan vs Gambar 2: Kalimat yang Diajukan). */
+    val liveSubPage: LiveRoomSubPage = LiveRoomSubPage.DOCUMENT,
+    /** Untuk Pimpinan/Wakil: apakah sedang berada di tampilan Ruang Rapat penuh atau Panel Pengurus. */
+    val leaderInLiveView: Boolean = true,
     /** Waktu sekarang (diperbarui tiap detik agar hitung mundur izin & istirahat hidup). */
     val now: Long = nowMillis(),
     /** Status kunci perangkat lokal. */
@@ -95,6 +105,16 @@ data class AppUiState(
 
     val activeUnlockGrant
         get() = user?.let { u -> room?.activeGrantFor(u.id, now) }
+
+    /** Menampilkan halaman khusus Ruang Rapat 2-bagian saat rapat sedang berlangsung (LIVE / BREAK). */
+    val showDedicatedLiveRoom: Boolean
+        get() {
+            val u = user ?: return false
+            val r = room ?: return false
+            val active = r.session.status == SessionStatus.LIVE || r.session.status == SessionStatus.BREAK
+            if (!active) return false
+            return if (u.isLeader) leaderInLiveView else true
+        }
 }
 
 /**
@@ -182,7 +202,9 @@ class AppController(
                             isLoggingIn = false,
                             loginError = null,
                             activeTab = AppTab.ROOM,
-                            followLeader = true,
+                            followLeader = false,
+                            liveSubPage = LiveRoomSubPage.DOCUMENT,
+                            leaderInLiveView = true,
                         )
                     }
                     observeRepository(newRepo)
@@ -203,18 +225,18 @@ class AppController(
                 lastSessionStatus = newStatus
                 _ui.update { current ->
                     val updatedUser = current.user?.let { u -> roomState?.user(u.id) ?: u }
-                    val autoOpenDoc = justWentLive && updatedUser?.isLeader == false
-                    val follow = if (autoOpenDoc) true else current.followLeader
                     val targetPage = when {
                         roomState == null -> current.viewingPage
-                        follow -> roomState.session.leaderPage
+                        justWentLive -> 1
+                        current.followLeader -> roomState.session.leaderPage
                         else -> current.viewingPage.coerceIn(1, (roomState.document?.pageCount ?: 1).coerceAtLeast(1))
                     }
                     current.copy(
                         user = updatedUser,
                         room = roomState,
-                        activeTab = if (autoOpenDoc) AppTab.ROOM else current.activeTab,
-                        followLeader = follow,
+                        activeTab = if (justWentLive) AppTab.ROOM else current.activeTab,
+                        liveSubPage = if (justWentLive) LiveRoomSubPage.DOCUMENT else current.liveSubPage,
+                        leaderInLiveView = if (justWentLive) true else current.leaderInLiveView,
                         viewingPage = targetPage,
                     )
                 }
@@ -300,10 +322,26 @@ class AppController(
         _ui.update {
             it.copy(
                 activeTab = AppTab.ROOM,
+                liveSubPage = LiveRoomSubPage.DOCUMENT,
                 followLeader = false,
                 viewingPage = anchor.page,
                 focusedAnchor = anchor,
             )
+        }
+    }
+
+    fun setLiveSubPage(subPage: LiveRoomSubPage) = _ui.update { it.copy(liveSubPage = subPage) }
+    fun setLeaderInLiveView(inLive: Boolean) = _ui.update { it.copy(leaderInLiveView = inLive) }
+    fun toggleRaiseHand() = send(ClientCommand.ToggleRaiseHand(_ui.value.viewingPage))
+    fun clearRaisedHand(userId: String) = send(ClientCommand.ClearRaisedHand(userId))
+
+    /** Pimpinan membuat ruang rapat dan (jika dokumen sudah siap) langsung memulai sesi rapat. */
+    fun createAndStartMeeting(title: String) {
+        scope.launch {
+            val err1 = repo?.send(ClientCommand.PrepareNewSession(title))
+            if (err1 == null && _ui.value.room?.document != null) {
+                repo?.send(ClientCommand.StartMeeting)
+            }
         }
     }
 

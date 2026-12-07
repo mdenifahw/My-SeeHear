@@ -58,6 +58,7 @@ import id.sch.osis.paperless.ui.components.IncomingNotificationBanner
 import id.sch.osis.paperless.ui.screens.AccessControlScreen
 import id.sch.osis.paperless.ui.screens.AttendanceScreen
 import id.sch.osis.paperless.ui.screens.DiscussionScreen
+import id.sch.osis.paperless.ui.screens.LiveMeetingScreen
 import id.sch.osis.paperless.ui.screens.LoginScreen
 import id.sch.osis.paperless.ui.screens.ProfileScreen
 import id.sch.osis.paperless.ui.screens.RoomDocumentScreen
@@ -74,6 +75,12 @@ fun OsisPaperlessApp(controller: AppController) {
 
         if (user == null || ui.room == null) {
             LoginScreen(ui, controller)
+            return@OsisPaperlessTheme
+        }
+
+        // Saat ruang rapat sedang aktif (LIVE / BREAK), tampilkan Halaman Ruang Rapat Mobile 2-bagian
+        if (ui.showDedicatedLiveRoom) {
+            LiveMeetingScreen(ui, controller)
             return@OsisPaperlessTheme
         }
 

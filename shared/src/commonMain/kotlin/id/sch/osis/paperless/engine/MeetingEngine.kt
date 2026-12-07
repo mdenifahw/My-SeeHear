@@ -15,6 +15,7 @@ import id.sch.osis.paperless.domain.OrgCategory
 import id.sch.osis.paperless.domain.Permissions
 import id.sch.osis.paperless.domain.Presence
 import id.sch.osis.paperless.domain.PresenceStatus
+import id.sch.osis.paperless.domain.RaisedHand
 import id.sch.osis.paperless.domain.RoomState
 import id.sch.osis.paperless.domain.SessionStatus
 import id.sch.osis.paperless.domain.UnlockRequest
@@ -202,6 +203,7 @@ class MeetingEngine(
                                 ),
                                 messages = emptyList(),
                                 unlockRequests = emptyList(),
+                                raisedHands = emptyList(),
                                 presence = st.presence.filter { it.status != PresenceStatus.OFFLINE },
                             ),
                             AuditType.SESSION_STARTED, actor, "Membuat ruang rapat: $roomTitle",
@@ -285,6 +287,7 @@ class MeetingEngine(
                                         else -> it
                                     }
                                 },
+                                raisedHands = emptyList(),
                                 attendance = st.attendance + records,
                             ),
                             AuditType.SESSION_ENDED, actor, "Rapat diakhiri — seluruh kunci dibuka",
@@ -486,6 +489,44 @@ class MeetingEngine(
                     audit(st.copy(presence = presence), AuditType.ACCOUNT_CHANGED, actor, "Hak masuk ${acc.profile.name}: ${if (cmd.allowed) "diizinkan" else "dicabut"}")
                 }
                 if (!cmd.allowed) notify(NoticeLevel.ERROR, "Hak masuk ruang rapat Anda dicabut oleh ${actor.name}.", userId = acc.profile.id)
+                null
+            }
+
+            is ClientCommand.ToggleRaiseHand -> {
+                if (session.status != SessionStatus.LIVE && session.status != SessionStatus.BREAK) {
+                    return "Fitur Angkat Tangan hanya tersedia saat rapat berlangsung."
+                }
+                val alreadyRaised = s.hasRaisedHand(actor.id)
+                if (alreadyRaised) {
+                    mutate { st -> st.copy(raisedHands = st.raisedHands.filterNot { it.userId == actor.id }) }
+                    notify(NoticeLevel.INFO, "Tangan diturunkan.", userId = actor.id)
+                } else {
+                    val page = cmd.page.coerceAtLeast(1)
+                    val entry = RaisedHand(
+                        id = Ids.newId("rh"),
+                        userId = actor.id,
+                        userName = actor.name,
+                        userOrg = actor.orgLabel,
+                        page = page,
+                        createdAt = now,
+                    )
+                    mutate { st ->
+                        audit(
+                            st.copy(raisedHands = st.raisedHands + entry),
+                            AuditType.HAND_RAISED,
+                            actor,
+                            "${actor.name} (${actor.orgLabel}) mengangkat tangan (Hal. $page)",
+                        )
+                    }
+                    notify(NoticeLevel.SUCCESS, "✋ Anda mengangkat tangan untuk bertanya langsung.", userId = actor.id)
+                    notify(NoticeLevel.WARNING, "✋ ${actor.name} (${actor.orgLabel}) mengangkat tangan (Hal. $page)", role = UserRole.LEADER)
+                }
+                null
+            }
+
+            is ClientCommand.ClearRaisedHand -> {
+                if (!actor.isLeader && actor.id != cmd.userId) return "Hanya pimpinan rapat."
+                mutate { st -> st.copy(raisedHands = st.raisedHands.filterNot { it.userId == cmd.userId }) }
                 null
             }
         }

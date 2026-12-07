@@ -264,6 +264,7 @@ enum class AuditType(val label: String, val isViolation: Boolean = false, val is
     FOCUS_LOST("Fokus jendela hilang", isViolation = true),
     USER_JOINED("Bergabung"),
     USER_LEFT("Keluar ruang rapat"),
+    HAND_RAISED("Angkat tangan"),
     ACCOUNT_CHANGED("Perubahan akun"),
 }
 
@@ -288,6 +289,17 @@ data class AuditEntry(
     val targetId: String? = null,
 )
 
+/** Antrean peserta yang mengangkat tangan untuk bertanya secara langsung di ruangan. */
+@Serializable
+data class RaisedHand(
+    val id: String,
+    val userId: String,
+    val userName: String,
+    val userOrg: String,
+    val page: Int,
+    val createdAt: Long,
+)
+
 // ───────────────────────────── State Ruang Rapat ─────────────────────────────
 
 /** Satu-satunya sumber kebenaran ruang rapat (disinkronkan real-time ke semua klien). */
@@ -299,6 +311,7 @@ data class RoomState(
     val document: MeetingDocument? = null,
     val messages: List<ChatMessage> = emptyList(),
     val unlockRequests: List<UnlockRequest> = emptyList(),
+    val raisedHands: List<RaisedHand> = emptyList(),
     val auditLog: List<AuditEntry> = emptyList(),
     val attendance: List<AttendanceRecord> = emptyList(),
     val revision: Long = 0,
@@ -307,6 +320,7 @@ data class RoomState(
     fun presenceOf(id: String): Presence? = presence.firstOrNull { it.userId == id }
     fun activeGrantFor(userId: String, now: Long): UnlockRequest? =
         unlockRequests.firstOrNull { it.userId == userId && it.isActiveAt(now) }
+    fun hasRaisedHand(userId: String): Boolean = raisedHands.any { it.userId == userId }
 
     val participants: List<UserProfile> get() = users.filter { !it.isLeader }
     val leaders: List<UserProfile> get() = users.filter { it.isLeader }

@@ -72,6 +72,13 @@ class MeetingEngineTest {
         assertNull(engine.handle(ketum.id, ClientCommand.StartMeeting))
         assertEquals(SessionStatus.LIVE, engine.state.value.session.status)
 
+        // Peserta mengangkat tangan untuk bertanya lisan langsung di ruangan
+        assertNull(engine.handle(budi.id, ClientCommand.ToggleRaiseHand(page = 1)))
+        assertTrue(engine.state.value.hasRaisedHand(budi.id))
+        assertEquals("Sekbid 4", engine.state.value.raisedHands.first().userOrg)
+        assertNull(engine.handle(ketum.id, ClientCommand.ClearRaisedHand(budi.id)))
+        assertTrue(engine.state.value.raisedHands.isEmpty())
+
         // Peserta meminta izin 2 menit
         assertNull(engine.handle(budi.id, ClientCommand.RequestUnlock("Hubungi orang tua", 2)))
         val req = engine.state.value.unlockRequests.first()
