@@ -116,6 +116,12 @@ class MeetingEngineTest {
         assertNull(engine.handle(ketum.id, ClientCommand.ToggleRevision(msg.id, true, "Perbaiki huruf kapital")))
         assertTrue(engine.state.value.messages.last().revision)
 
+        // Pimpinan mengonfirmasi pertanyaan telah terjawab di rapat
+        assertNull(engine.handle(ketum.id, ClientCommand.MarkQuestionAnswered(msg.id, true)))
+        assertTrue(engine.state.value.messages.last().answered)
+        assertNull(engine.handle(ketum.id, ClientCommand.MarkQuestionAnswered(msg.id, true)))
+        assertTrue(engine.state.value.messages.last().answered)
+
         val parsed = CsvAccountParser.parse(CsvAccountParser.TEMPLATE)
         assertEquals(4, parsed.accounts.size)
         assertTrue(parsed.errors.isEmpty())

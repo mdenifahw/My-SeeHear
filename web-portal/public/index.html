@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
-  <title>My SeeHear — Portal QR Resmi OSIS &amp; MPK SMA Negeri 15</title>
+  <title>My SeeHear — Portal Resmi Mobile &amp; Desktop OSIS 15</title>
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <!-- Header tipis institusi (ala referensi) -->
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
@@ -22,55 +21,69 @@
           <span class="brand-sub">OSIS &amp; MPK SMA NEGERI 15</span>
         </div>
       </div>
-      <div class="date-pill" id="today-date">Portal Resmi Rapat Paperless</div>
+      <div class="topbar-right">
+        <div class="date-pill" id="today-date">Portal Resmi Rapat Paperless</div>
+        <a href="/api/download?src=web&amp;platform=desktop" class="top-desktop-link">Unduh Versi Desktop</a>
+      </div>
     </div>
   </header>
 
-  <!-- 1 Halaman Penuh: Background Foto BPH_OSIS.jpeg + Overlay + Kartu QR Universal -->
   <main class="hero-stage">
     <div class="container stage-grid">
-      <!-- Kiri: Ucapan Selamat Datang & Deskripsi Aplikasi -->
+      <!-- Kiri: Pengantar & Tautan Unduh Aplikasi Desktop -->
       <section class="intro-col" aria-label="Pengantar My SeeHear">
         <p class="eyebrow" id="greeting-text">SELAMAT DATANG DI MY SEEHEAR</p>
         <h1>
           Rapat Paperless, Cerdas, <span class="accent">Fokus</span>, dan Modern.
         </h1>
         <p class="desc">
-          <strong>My SeeHear</strong> adalah aplikasi rapat digital resmi pengurus OSIS &amp; MPK SMA Negeri 15.
-          Bahas laporan PDF/Word bersama tanpa kertas, sorot poin revisi secara langsung, dan jaga fokus penuh selama rapat berlangsung.
+          <strong>My SeeHear</strong> tersedia untuk <strong>Mobile App</strong> (Peserta Rapat) dan
+          <strong>Desktop App</strong> (Pimpinan Rapat &amp; Peserta Laptop/PC). Bahas laporan PDF/Word bersama tanpa kertas,
+          sorot kalimat pertanyaan secara langsung, dan jaga fokus penuh selama rapat berlangsung.
         </p>
 
+        <div class="desktop-cta-row">
+          <a href="/api/download?src=web&amp;platform=desktop" class="desktop-btn">
+            💻 Unduh Aplikasi Desktop (Windows .msi)
+          </a>
+          <span class="desktop-hint">Untuk Pimpinan Rapat &amp; pengguna Laptop/PC</span>
+        </div>
+
         <div class="badges">
-          <span class="glass-badge">📄 100% Paperless</span>
+          <span class="glass-badge">📱 Mobile App (Scan QR)</span>
+          <span class="glass-badge">💻 Desktop App (Link Unduh)</span>
           <span class="glass-badge">🔒 Mode Fokus Rapat</span>
-          <span class="glass-badge">✨ Sorotan Real-Time</span>
         </div>
       </section>
 
-      <!-- Kanan: 1 Universal QR Code Card -->
-      <section class="qr-card" aria-label="QR Code Instalasi My SeeHear" aria-live="polite">
+      <!-- Kanan: QR Code Instalasi Mobile App + Link Desktop -->
+      <section class="qr-card" aria-label="Instalasi Aplikasi My SeeHear" aria-live="polite">
         <div class="qr-top">
           <div class="qr-brand">
             <img src="/logo15.png" alt="" width="34" height="34" class="qr-logo" />
             <div>
-              <strong>Pasang di HP Android</strong>
-              <span>1 QR untuk seluruh perangkat</span>
+              <strong>Pasang Mobile App</strong>
+              <span>Pindai QR dari HP Android</span>
             </div>
           </div>
-          <span class="qr-chip">APK Resmi</span>
+          <span class="qr-chip">Mobile APK</span>
         </div>
 
-        <div class="qr-box" id="universal-qr-box" aria-label="QR Code Unduh My SeeHear">
+        <div class="qr-box" id="universal-qr-box" aria-label="QR Code Unduh Mobile App My SeeHear">
           <div class="qr-loading">Memuat QR Code…</div>
         </div>
 
         <div class="cta-bar" role="note">
-          Pindai QR dengan Kamera HP Android
+          Pindai QR untuk Instal Mobile App
         </div>
 
-        <p class="micro-steps">
-          Pindai QR → Unduh <strong>MySeeHear-Android.apk</strong> → Instal &amp; atur rapat langsung di dalam aplikasi.
-        </p>
+        <div class="divider-row">
+          <span>MENGGUNAKAN LAPTOP / PC?</span>
+        </div>
+
+        <a href="/api/download?src=web&amp;platform=desktop" class="desktop-link-btn">
+          💻 Instal Aplikasi Desktop
+        </a>
       </section>
     </div>
   </main>

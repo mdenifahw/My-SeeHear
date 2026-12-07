@@ -529,6 +529,24 @@ class MeetingEngine(
                 mutate { st -> st.copy(raisedHands = st.raisedHands.filterNot { it.userId == cmd.userId }) }
                 null
             }
+
+            is ClientCommand.MarkQuestionAnswered -> {
+                if (!actor.isLeader) return "Hanya Pimpinan Rapat yang dapat mengonfirmasi pertanyaan terjawab."
+                if (s.messages.none { it.id == cmd.messageId }) return "Pertanyaan tidak ditemukan."
+                mutate { st ->
+                    st.copy(
+                        messages = st.messages.map { m ->
+                            if (m.id == cmd.messageId) {
+                                m.copy(
+                                    answered = cmd.answered,
+                                    answeredBy = if (cmd.answered) actor.name else null,
+                                )
+                            } else m
+                        },
+                    )
+                }
+                null
+            }
         }
     }
 

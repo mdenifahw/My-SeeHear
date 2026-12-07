@@ -50,6 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.sch.osis.paperless.app.AppController
 import id.sch.osis.paperless.app.AppTab
+import id.sch.osis.paperless.core.DeviceType
+import id.sch.osis.paperless.core.currentDeviceType
 import id.sch.osis.paperless.domain.MessageKind
 import id.sch.osis.paperless.domain.UnlockStatus
 import id.sch.osis.paperless.protocol.NoticeLevel
@@ -57,6 +59,7 @@ import id.sch.osis.paperless.ui.components.AvatarBadge
 import id.sch.osis.paperless.ui.components.IncomingNotificationBanner
 import id.sch.osis.paperless.ui.screens.AccessControlScreen
 import id.sch.osis.paperless.ui.screens.AttendanceScreen
+import id.sch.osis.paperless.ui.screens.DesktopLiveMeetingScreen
 import id.sch.osis.paperless.ui.screens.DiscussionScreen
 import id.sch.osis.paperless.ui.screens.LiveMeetingScreen
 import id.sch.osis.paperless.ui.screens.LoginScreen
@@ -78,9 +81,15 @@ fun OsisPaperlessApp(controller: AppController) {
             return@OsisPaperlessTheme
         }
 
-        // Saat ruang rapat sedang aktif (LIVE / BREAK), tampilkan Halaman Ruang Rapat Mobile 2-bagian
+        // Saat ruang rapat sedang aktif (LIVE / BREAK), tampilkan Dashboard Rapat sesuai platform:
+        // - Desktop App: tampilan widescreen 1 dashboard terpadu (Gambar 1/2 untuk Pimpinan, Gambar 3 untuk Peserta)
+        // - Mobile App: tampilan 2 halaman terpisah (Laporan Full Page <-> Kalimat yang Diajukan)
         if (ui.showDedicatedLiveRoom) {
-            LiveMeetingScreen(ui, controller)
+            if (currentDeviceType == DeviceType.DESKTOP) {
+                DesktopLiveMeetingScreen(ui, controller)
+            } else {
+                LiveMeetingScreen(ui, controller)
+            }
             return@OsisPaperlessTheme
         }
 

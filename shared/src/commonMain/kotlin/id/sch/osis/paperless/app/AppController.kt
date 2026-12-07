@@ -28,13 +28,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** 5 halaman utama untuk masing-masing peran (Pimpinan/Wakil Rapat & Peserta Rapat). */
+/**
+ * 5 halaman utama setelah login (Mobile BottomBar & Desktop NavigationRail):
+ * 1. Dokumen, 2. Kehadiran, 3. Izin & Kunci, 4. Diskusi, 5. Profil & Akun.
+ */
 enum class AppTab(val leaderLabel: String, val participantLabel: String) {
-    ROOM("Laporan", "Laporan"),
-    CHAT("Pertanyaan", "Pertanyaan"),
+    ROOM("Dokumen", "Laporan"),
     ATTENDANCE("Kehadiran", "Kehadiran"),
-    ACCESS("Izin", "Izin"),
-    PROFILE("Profil", "Profil"),
+    ACCESS("Izin & Kunci", "Minta Izin"),
+    CHAT("Diskusi", "Pertanyaan"),
+    PROFILE("Profil & Akun", "Profil"),
 }
 
 enum class ChatFilter(val label: String) {
@@ -49,6 +52,12 @@ enum class ChatFilter(val label: String) {
 enum class LiveRoomSubPage {
     DOCUMENT,
     SUBMITTED_SENTENCES,
+}
+
+/** 2 tampilan Dashboard Ruang Rapat Aktif pada Desktop Pimpinan (Gambar 1: Laporan+Pertanyaan vs Gambar 2: Izin Peserta). */
+enum class DesktopLiveSubPage {
+    MAIN_REPORT,
+    PARTICIPANT_MANAGEMENT,
 }
 
 data class BannerNotice(
@@ -78,6 +87,8 @@ data class AppUiState(
     val chatFilter: ChatFilter = ChatFilter.ALL,
     /** Sub-halaman aktif di dalam Ruang Rapat Mobile (Gambar 1: Laporan vs Gambar 2: Kalimat yang Diajukan). */
     val liveSubPage: LiveRoomSubPage = LiveRoomSubPage.DOCUMENT,
+    /** Sub-dashboard aktif di dalam Ruang Rapat Desktop Pimpinan (Gambar 1: Laporan vs Gambar 2: Izin Peserta). */
+    val desktopSubPage: DesktopLiveSubPage = DesktopLiveSubPage.MAIN_REPORT,
     /** Untuk Pimpinan/Wakil: apakah sedang berada di tampilan Ruang Rapat penuh atau Panel Pengurus. */
     val leaderInLiveView: Boolean = true,
     /** Waktu sekarang (diperbarui tiap detik agar hitung mundur izin & istirahat hidup). */
@@ -236,6 +247,7 @@ class AppController(
                         room = roomState,
                         activeTab = if (justWentLive) AppTab.ROOM else current.activeTab,
                         liveSubPage = if (justWentLive) LiveRoomSubPage.DOCUMENT else current.liveSubPage,
+                        desktopSubPage = if (justWentLive) DesktopLiveSubPage.MAIN_REPORT else current.desktopSubPage,
                         leaderInLiveView = if (justWentLive) true else current.leaderInLiveView,
                         viewingPage = targetPage,
                     )
@@ -323,6 +335,7 @@ class AppController(
             it.copy(
                 activeTab = AppTab.ROOM,
                 liveSubPage = LiveRoomSubPage.DOCUMENT,
+                desktopSubPage = DesktopLiveSubPage.MAIN_REPORT,
                 followLeader = false,
                 viewingPage = anchor.page,
                 focusedAnchor = anchor,
@@ -331,9 +344,12 @@ class AppController(
     }
 
     fun setLiveSubPage(subPage: LiveRoomSubPage) = _ui.update { it.copy(liveSubPage = subPage) }
+    fun setDesktopSubPage(subPage: DesktopLiveSubPage) = _ui.update { it.copy(desktopSubPage = subPage) }
     fun setLeaderInLiveView(inLive: Boolean) = _ui.update { it.copy(leaderInLiveView = inLive) }
     fun toggleRaiseHand() = send(ClientCommand.ToggleRaiseHand(_ui.value.viewingPage))
     fun clearRaisedHand(userId: String) = send(ClientCommand.ClearRaisedHand(userId))
+    fun markQuestionAnswered(messageId: String, answered: Boolean) =
+        send(ClientCommand.MarkQuestionAnswered(messageId, answered))
 
     /** Pimpinan membuat ruang rapat dan (jika dokumen sudah siap) langsung memulai sesi rapat. */
     fun createAndStartMeeting(title: String) {

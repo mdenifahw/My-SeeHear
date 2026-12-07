@@ -53,13 +53,13 @@ async function resolveDownloadUrl(platform) {
   }
 
   const release = await relRes.json();
-  const extMatch = platform === "desktop" ? /\.(exe|msi|dmg|appimage|zip)$/i : /\.apk$/i;
+  const extMatch = platform === "desktop" ? /\.(msi|exe|dmg|deb|appimage|zip)$/i : /\.apk$/i;
   const asset = (release.assets || []).find((a) => extMatch.test(a.name));
   if (!asset) {
     return {
       errorStatus: 503,
-      errorTitle: "File APK Tidak Ditemukan di Release",
-      errorBody: `Release <code>${release.tag_name}</code> pada <code>${repo}</code> belum memiliki lampiran file <code>.apk</code>.`,
+      errorTitle: platform === "desktop" ? "Installer Desktop Belum Tersedia di Release" : "File APK Tidak Ditemukan di Release",
+      errorBody: `Release <code>${release.tag_name}</code> pada <code>${repo}</code> belum memiliki lampiran installer untuk <strong>${platform === "desktop" ? "Desktop (.msi / .zip)" : "Android (.apk)"}</strong>.`,
     };
   }
 
@@ -105,6 +105,8 @@ export default async function handler(req, res) {
 
   if (src === "qr") {
     platform = req.query?.platform === "desktop" ? "desktop" : "android";
+  } else if (src === "desktop" || (src === "web" && req.query?.platform === "desktop")) {
+    platform = "desktop";
   } else if (token) {
     const check = verifyDownloadToken(token);
     if (!check.ok || check.payload.k !== "download") {

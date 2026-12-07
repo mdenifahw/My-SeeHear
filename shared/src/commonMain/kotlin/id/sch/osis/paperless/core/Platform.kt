@@ -45,6 +45,15 @@ fun formatCountdown(remainingMillis: Long): String {
     return "${(totalSeconds / 60).pad2()}:${(totalSeconds % 60).pad2()}"
 }
 
+/** hh:mm:ss untuk durasi waktu rapat berlangsung. */
+fun formatElapsed(elapsedMillis: Long): String {
+    val totalSeconds = (elapsedMillis / 1000).coerceAtLeast(0)
+    val h = totalSeconds / 3600
+    val m = (totalSeconds % 3600) / 60
+    val s = totalSeconds % 60
+    return "${h.pad2()}:${m.pad2()}:${s.pad2()}"
+}
+
 /** "2 menit lalu", "baru saja" — relatif terhadap [now]. */
 fun formatRelative(epochMillis: Long, now: Long): String {
     val diff = (now - epochMillis).coerceAtLeast(0) / 1000

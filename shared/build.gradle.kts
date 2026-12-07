@@ -58,6 +58,7 @@ kotlin {
             dependencies {
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.ktor.client.cio)
+                implementation(libs.pdfbox)
             }
         }
         if (isMacHost) {

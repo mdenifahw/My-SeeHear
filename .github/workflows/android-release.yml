@@ -1,4 +1,4 @@
-name: Build & Release Android APK
+name: Build & Release Mobile APK + Desktop Installer
 
 on:
   push:
@@ -7,21 +7,22 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Versi rilis (contoh: v1.0.3)"
+        description: "Versi rilis (contoh: v1.0.9)"
         required: true
-        default: "v1.0.3"
+        default: "v1.0.9"
 
 permissions:
   contents: write
 
 jobs:
   build-android:
+    name: Build Mobile App (Android APK)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup JDK 25 (matches gradle-daemon-jvm.properties)
+      - name: Setup JDK 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -71,13 +72,53 @@ jobs:
       - name: Rename APK asset
         run: cp androidApp/build/outputs/apk/release/androidApp-release.apk MySeeHear-Android.apk
 
-      - name: Publish GitHub Release
+      - name: Publish Mobile APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           name: "My SeeHear ${{ github.event.inputs.tag || github.ref_name }}"
           body: |
-            Rilis resmi **My SeeHear** (Signed Release APK, non-debuggable, Play Protect friendly) untuk perangkat Android.
-            Unduh melalui **Portal QR Code My SeeHear** (Vercel).
+            Rilis resmi **My SeeHear** (Mobile App Android + Desktop App Windows):
+            - **Mobile App (`MySeeHear-Android.apk`)**: Pindai QR Code di Website Portal Resmi.
+            - **Desktop App (`MySeeHear-Desktop-Windows.msi`)**: Klik tautan unduh Desktop di Website Portal Resmi.
           files: |
             MySeeHear-Android.apk
+
+  build-desktop-windows:
+    name: Build Desktop App (Windows MSI)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Desktop Installer (MSI with Portable ZIP fallback)
+        shell: pwsh
+        run: |
+          .\gradlew.bat :desktopApp:packageMsi --no-daemon
+          $msi = Get-ChildItem -Path "desktopApp\build\compose\binaries\main\msi" -Filter "*.msi" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($LASTEXITCODE -eq 0 -and $msi) {
+            Copy-Item $msi.FullName "MySeeHear-Desktop-Windows.msi" -Force
+            "DESKTOP_ASSET=MySeeHear-Desktop-Windows.msi" >> $env:GITHUB_ENV
+          } else {
+            .\gradlew.bat :desktopApp:createDistributable --no-daemon
+            if ($LASTEXITCODE -ne 0) { throw "Desktop distributable build failed" }
+            Compress-Archive -Path "desktopApp\build\compose\binaries\main\app\MySeeHear\*" -DestinationPath "MySeeHear-Desktop-Windows.zip" -Force
+            "DESKTOP_ASSET=MySeeHear-Desktop-Windows.zip" >> $env:GITHUB_ENV
+          }
+
+      - name: Publish Desktop Installer to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: "My SeeHear ${{ github.event.inputs.tag || github.ref_name }}"
+          files: |
+            ${{ env.DESKTOP_ASSET }}

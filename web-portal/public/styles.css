@@ -80,6 +80,12 @@ body {
   letter-spacing: 0.04em;
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .date-pill {
   font-size: 0.8rem;
   font-weight: 700;
@@ -88,6 +94,22 @@ body {
   padding: 6px 14px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+.top-desktop-link {
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--navy);
+  padding: 7px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+
+.top-desktop-link:hover {
+  opacity: 0.9;
 }
 
 /* Full-bleed background BPH_OSIS.jpeg + dark-blue translucent overlay */
@@ -148,10 +170,43 @@ body {
 }
 
 .desc {
-  margin: 0 0 22px;
+  margin: 0 0 20px;
   font-size: 0.98rem;
   color: rgba(255, 255, 255, 0.88);
-  max-width: 520px;
+  max-width: 530px;
+}
+
+.desktop-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.desktop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  background: var(--accent);
+  color: var(--navy-dark);
+  font-weight: 800;
+  font-size: 0.92rem;
+  padding: 12px 20px;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.28);
+  transition: transform 0.12s, opacity 0.15s;
+}
+
+.desktop-btn:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+
+.desktop-hint {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .badges {
@@ -259,10 +314,49 @@ body {
   text-align: center;
   background: var(--accent);
   color: var(--navy-dark);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 800;
+  padding: 11px 14px;
+  border-radius: 13px;
+}
+
+.divider-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.divider-row::before,
+.divider-row::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.desktop-link-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: 13px;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+.desktop-link-btn:hover {
+  background: var(--navy-dark);
 }
 
 .micro-steps {

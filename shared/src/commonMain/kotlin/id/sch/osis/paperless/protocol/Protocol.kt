@@ -101,6 +101,9 @@ sealed interface ClientCommand {
 
     @Serializable @SerialName("clear_raised_hand")
     data class ClearRaisedHand(val userId: String) : ClientCommand
+
+    @Serializable @SerialName("mark_question_answered")
+    data class MarkQuestionAnswered(val messageId: String, val answered: Boolean) : ClientCommand
 }
 
 @Serializable

@@ -174,6 +174,9 @@ data class ChatMessage(
     val revision: Boolean = false,
     val revisionNote: String? = null,
     val revisionMarkedBy: String? = null,
+    /** Dikonfirmasi sudah terjawab oleh Pimpinan Rapat pada sesi rapat berlangsung. */
+    val answered: Boolean = false,
+    val answeredBy: String? = null,
     val createdAt: Long,
 )
 
